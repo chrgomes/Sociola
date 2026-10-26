@@ -1,0 +1,60 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap");
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+  --color-paper: #f4f1ea;
+  --color-ink: #1a1916;
+  --color-panel: #fbf9f5;
+  --color-chip: #efeae2;
+  --color-line: #e3ddd3;
+  --color-muted: #5f5a53;
+  --color-good: #1e6b42;
+  --color-bad: #8f332e;
+  --color-warn: #8a5a16;
+}
+
+.dark {
+  --color-paper: #101110;
+  --color-ink: #f3efe8;
+  --color-panel: #1a1c1a;
+  --color-chip: #242624;
+  --color-line: #2e312e;
+  --color-muted: #b1aaa0;
+  --color-good: #8fceb0;
+  --color-bad: #f0b0aa;
+  --color-warn: #e4c48a;
+}
+
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  h1, h2, .font-display { font-family: var(--font-display); text-wrap: balance; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  ::selection { background: var(--color-ink); color: var(--color-paper); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

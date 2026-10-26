@@ -1,0 +1,59 @@
+import nodemailer from "nodemailer";
+
+export function mailConfigured() {
+  return Boolean(process.env.SMTP_HOST?.trim() && process.env.SMTP_FROM?.trim());
+}
+
+async function deliver(input: { to: string; subject: string; text: string }) {
+  if (!mailConfigured()) return { sent: false as const, error: "Email is not connected. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and SMTP_FROM." };
+  const port = Number(process.env.SMTP_PORT || 587);
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: process.env.SMTP_SECURE === "true" || port === 465,
+    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS ?? "" } : undefined,
+  });
+  await transporter.sendMail({ from: process.env.SMTP_FROM, to: input.to, subject: input.subject, text: input.text });
+  return { sent: true as const };
+}
+
+export async function sendAccessMail(input: { to: string; workspace: string; role: string; password: string; signInUrl: string }) {
+  return deliver({
+    to: input.to,
+    subject: `Your Socialynx access to ${input.workspace}`,
+    text: [
+      `You have access to ${input.workspace} on Socialynx as ${input.role}.`,
+      "",
+      `Sign in: ${input.signInUrl}`,
+      `Email: ${input.to}`,
+      `Temporary password: ${input.password}`,
+      "",
+      "The first time you sign in, choose a new password. It needs at least 8 characters, one uppercase letter, one number, and one symbol.",
+    ].join("\n"),
+  });
+}
+
+export async function sendPasswordChangedMail(input: { to: string }) {
+  return deliver({
+    to: input.to,
+    subject: "Your Socialynx password was changed",
+    text: [
+      "Your Socialynx password was changed.",
+      "",
+      "If you did this, no further action is needed.",
+      "If you did not change it, sign in and choose a new password, or ask a workspace admin for help.",
+    ].join("\n"),
+  });
+}
+
+export async function sendJoinedMail(input: { to: string; workspace: string; name: string; email: string; role: string }) {
+  return deliver({
+    to: input.to,
+    subject: `${input.name} joined ${input.workspace}`,
+    text: [
+      `${input.name} (${input.email}) joined ${input.workspace} as ${input.role}.`,
+      "",
+      "Review the Team page if you did not expect this person.",
+    ].join("\n"),
+  });
+}
