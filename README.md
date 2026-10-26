@@ -29,20 +29,19 @@ The platform is being developed with scalability, security, multi-tenancy, and e
 
 Sociola is planned around a modern, modular architecture designed to support maintainability, reliable background processing, and future growth.
 
-| Layer | Technology |
-|---|---|
-| Frontend | Angular, TypeScript, Bootstrap |
-| Backend API | Python, FastAPI |
-| ORM and Database Migrations | SQLAlchemy, Alembic |
-| Database | MySQL |
-| Background Processing and Caching | Redis and durable job queues |
-| Authentication and Authorization | Secure authentication, OAuth 2.0 integrations, role-based access control (RBAC) |
-| AI Integration | Provider-agnostic AI service integrations |
-| Media Storage | S3-compatible object storage |
-| Payments | Stripe or another supported payment provider |
-| API Documentation | OpenAPI / Swagger |
-| Containerization | Docker, Docker Compose |
-| Testing and Quality | Automated frontend, backend, integration, and security tests |
+The front end and the server are one TypeScript app. There is no separate backend service.
+
+| Layer | What it uses |
+| --- | --- |
+| UI | React 19, TypeScript, Tailwind CSS, Radix UI, Lucide icons |
+| Pages and data loading | TanStack Start, TanStack Router, TanStack Query |
+| Dev server and build | Vite, Node.js 22 |
+| Server | TanStack Start server functions, Nitro |
+| Hosting | Vercel |
+| Sign-in | Better Auth, email and password |
+| Database | Postgres through `DATABASE_URL`. Neon, Supabase, or any other Postgres host works. |
+| Local database | PGLite, in memory, when `DATABASE_URL` is not set |
+| Schema | SQL files in `migrations/`, applied on deploy and on local startup |
 
 *The stack represents the intended architecture; update it as implementation decisions are finalized.*
 
@@ -147,7 +146,6 @@ Development environments should use environment variables for application config
 This is currently a private repository for the development of Sociola.
 
 Development should follow established project conventions, include appropriate tests, and document significant architectural or configuration changes.
-
 ## License
 
 This repository is private and proprietary. No permission is granted to use, copy, distribute, modify, or commercialize this software without explicit authorization from the project owner.
