@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth/client";
 import { localOtp } from "@/lib/auth/local-reset-link";
+import { setInitialPassword } from "@/lib/auth/set-password";
 import { createOrg, passwordStatus, replaceAssignedPassword } from "@/lib/sociola/api";
 import { BackButton, Button, Field, Logo, controlClass } from "@/components/sociola/ui";
 import { passwordProblem } from "@/lib/auth/password-policy";
@@ -37,31 +38,37 @@ function Pending() {
   );
 }
 
+/** Thrown when the password was right but the email has not been confirmed yet. */
+class EmailNotVerified extends Error {}
+
 async function openSession(email: string, password: string) {
-  const first = await authClient.signIn.email({ email, password, callbackURL: "/app" });
-  if (!first.error) {
-    return;
-  }
-  const demo = email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD;
-  if (!demo) throw new Error(first.error.message || "Could not sign in.");
-  const created = await authClient.signUp.email({
-    email: DEMO_EMAIL,
-    password: DEMO_PASSWORD,
-    name: "Admin",
-    callbackURL: "/app",
-  });
-  if (!created.error) {
-    return;
-  }
-  const again = await authClient.signIn.email({
-    email: DEMO_EMAIL,
-    password: DEMO_PASSWORD,
-    callbackURL: "/app",
-  });
-  if (again.error) throw new Error(again.error.message || created.error.message || "Could not sign in.");
+  const result = await authClient.signIn.email({ email, password, callbackURL: "/app" });
+  if (!result.error) return;
+  if (result.error.code === "EMAIL_NOT_VERIFIED") throw new EmailNotVerified("Confirm your email to finish signing in.");
+  throw new Error(result.error.message || "Could not sign in.");
 }
 
-type OtpPurpose = "email-verification" | "forget-password";
+type OtpPurpose = "sign-in" | "forget-password";
+
+/**
+ * Prove the email with a sign-in code, then set the password. Creating the
+ * account this way means a password is only ever attached after the email is
+ * proven; any password set on an unproven account beforehand is dropped by the
+ * code sign-in.
+ */
+async function proveEmail(email: string, otp: string, password: string, name = "") {
+  const signed = await authClient.signIn.emailOtp({ email, otp, name: name || undefined });
+  if (signed.error) throw new Error(signed.error.message || "That code was not accepted.");
+  const saved = await setInitialPassword({ data: { password, name } });
+  if (!saved.ok) throw new Error(saved.error);
+  return saved;
+}
+
+function codeNote(shown: string | null | undefined) {
+  return shown
+    ? "Local development: email is not sent, so the 6-digit code is shown here. It expires in 5 minutes."
+    : "Enter the 6-digit code sent to your email. It expires in 5 minutes.";
+}
 
 async function sendCode(email: string, purpose: OtpPurpose) {
   const sent = await authClient.emailOtp.sendVerificationOtp({ email, type: purpose });
@@ -122,8 +129,11 @@ export function FirstPasswordScreen() {
 }
 
 export function LoginScreen() {
+  const [step, setStep] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [shown, setShown] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -136,9 +146,50 @@ export function LoginScreen() {
       const status = await passwordStatus();
       window.location.assign(status.mustChange ? "/first-password" : "/app");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      if (err instanceof EmailNotVerified) {
+        try {
+          const saved = await sendCode(email.trim(), "sign-in");
+          setShown(saved.code ?? "");
+          setStep("code");
+        } catch (sendError) {
+          setError(sendError instanceof Error ? sendError.message : "Could not send a code.");
+        }
+      } else {
+        setError(err instanceof Error ? err.message : "Could not sign in.");
+      }
       setBusy(false);
     }
+  }
+
+  async function onVerify(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await proveEmail(email.trim(), code.trim(), password);
+      const status = await passwordStatus();
+      window.location.assign(status.mustChange ? "/first-password" : "/app");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That code was not accepted.");
+      setBusy(false);
+    }
+  }
+
+  if (step === "code") {
+    return (
+      <AuthShell title="Confirm your email">
+        <form className="grid gap-4" onSubmit={(event) => void onVerify(event)}>
+          <p className="text-sm text-pretty text-muted">This account has not confirmed {email.trim()} yet. Enter the code to finish signing in.</p>
+          <p className="text-sm text-pretty text-muted">{codeNote(shown)}</p>
+          {shown ? <p className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-lg tracking-[0.3em]">{shown}</p> : null}
+          <Field label="6-digit code">
+            <input className={controlClass} name="otp" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value)} minLength={6} maxLength={6} required />
+          </Field>
+          {error ? <p className="text-sm text-bad">{error}</p> : null}
+          <Button type="submit" disabled={busy}>{busy ? "Checking" : "Sign in"}</Button>
+        </form>
+      </AuthShell>
+    );
   }
 
   return (
@@ -181,9 +232,11 @@ export function LoginScreen() {
           Create account
         </Link>
       </div>
-      <p className="mt-2 text-sm text-pretty text-muted">
-        Testing admin is {DEMO_EMAIL} / {DEMO_PASSWORD}. Super admin is super@sociola.app / SociolaAdmin1.
-      </p>
+      {import.meta.env.DEV ? (
+        <p className="mt-2 text-sm text-pretty text-muted">
+          Local development only: testing admin is {DEMO_EMAIL} / {DEMO_PASSWORD}. Super admin is super@sociola.app / SociolaAdmin1.
+        </p>
+      ) : null}
     </AuthShell>
   );
 }
@@ -214,21 +267,11 @@ export function CreateAccountScreen() {
       return;
     }
     try {
-      const created = await authClient.signUp.email({
-        email: email.trim(),
-        password,
-        name: name.trim(),
-        callbackURL: "/app",
-      });
-      if (created.error) throw new Error(created.error.message || "Could not create the account.");
+      // No account exists until the code proves the email (see `proveEmail`).
+      const saved = await sendCode(email.trim(), "sign-in");
       setStep("code");
-      const saved = await sendCode(email.trim(), "email-verification");
       setShown(saved.code ?? "");
-      setNote(
-        saved.code
-          ? "Email is not connected, so the 6-digit code is shown here. It expires in 5 minutes."
-          : "Enter the 6-digit code sent to your email.",
-      );
+      setNote(codeNote(saved.code));
     } catch (err) {
       hold.current = false;
       setError(err instanceof Error ? err.message : "Could not create the account.");
@@ -242,10 +285,10 @@ export function CreateAccountScreen() {
     setBusy(true);
     setError("");
     try {
-      const checked = await authClient.emailOtp.verifyEmail({ email: email.trim(), otp: code.trim() });
-      if (checked.error) throw new Error(checked.error.message || "That code was not accepted.");
+      const saved = await proveEmail(email.trim(), code.trim(), password, name.trim());
       const companyName = company.trim();
-      if (companyName) {
+      // An existing account (already had a password) is signed in as it is.
+      if (companyName && !saved.alreadySet) {
         const workspace = await createOrg({ data: { name: companyName } });
         if (!workspace.ok) throw new Error(workspace.error || "Account created, but the company was not.");
       }

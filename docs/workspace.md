@@ -9,7 +9,7 @@ This guide matches the app as it runs today. Where a network, email, or card cha
 | Page | Address | What it does |
 | --- | --- | --- |
 | Landing | `/` | Explains the product. The logo, **Create account**, and **Sign in** start from here. |
-| Sign in | `/login` | Email and password. The demo owner is filled in: `admin@sociola.app` / `SociolaAdmin1`. |
+| Sign in | `/login` | Email and password. On a local development server the demo owner is `admin@sociola.app` / `SociolaAdmin1`; a deployed app has no demo logins. An account whose email is not confirmed gets a code first. |
 | Create account | `/signup` | Name, company, email, and password. A 6-digit code is required before the workspace opens. |
 | Forgot password | `/forgot-password` | Sends a 6-digit code, then asks for a new password. |
 | New password | `/reset-password` | Older reset links still land here. |
@@ -17,7 +17,7 @@ This guide matches the app as it runs today. Where a network, email, or card cha
 
 The logo on the sign-in and account pages returns to the landing page. The arrow in the top left goes to the previous page, or home if there is not one.
 
-Email is not connected. On this computer the 6-digit code is shown on the page and expires in 5 minutes. A public site will not show that code until a mail service is added.
+The account is created only once the 6-digit code proves the email, and the password is set after that. A deployed app emails the code through SMTP. A local development server shows it on the page instead. The code expires in 5 minutes.
 
 ## How a workspace is organized
 

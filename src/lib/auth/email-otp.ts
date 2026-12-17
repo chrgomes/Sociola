@@ -1,4 +1,5 @@
 import { emailOTP } from "better-auth/plugins";
+import { isLocalDev } from "@/lib/local-dev";
 import { rememberOtp } from "./local-reset";
 
 export const emailOtpPlugin = emailOTP({
@@ -7,6 +8,13 @@ export const emailOtpPlugin = emailOTP({
   allowedAttempts: 5,
   storeOTP: "hashed",
   async sendVerificationOTP({ email, otp, type }) {
-    if (type === "email-verification" || type === "forget-password") rememberOtp(email, type, otp);
+    // Local development shows the code on screen; a deployed app emails it.
+    if (isLocalDev()) {
+      rememberOtp(email, type, otp);
+      return;
+    }
+    const { sendCodeMail } = await import("./mail.server");
+    const sent = await sendCodeMail({ to: email, code: otp, purpose: type });
+    if (!sent.sent) throw new Error(sent.error);
   },
 });

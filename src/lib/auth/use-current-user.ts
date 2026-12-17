@@ -30,7 +30,8 @@ export type CurrentUserState = {
  */
 export function useCurrentUserState(): CurrentUserState {
   const { data, isPending } = authClient.useSession();
-  const id = data?.user.id;
+  // Only an account with a proven email counts as signed in (the server agrees).
+  const id = data?.user.emailVerified ? data.user.id : undefined;
   const displayName = data?.user.name ?? null;
   const primaryEmail = data?.user.email ?? null;
   const profileImageUrl = data?.user.image ?? null;

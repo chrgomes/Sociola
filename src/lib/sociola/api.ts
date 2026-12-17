@@ -3,6 +3,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { passwordProblem } from "@/lib/auth/password-policy";
 import { costMicros } from "@/lib/sociola/ai-rates";
+import { isLocalDev } from "@/lib/local-dev";
 import { assignDecision, platformCan, permissionsFor, supportDecision, suspendDecision } from "../../../scripts/platform-access.mjs";
 import {
   PLANS,
@@ -137,11 +138,32 @@ async function ensureLogin(sql: Sql, email: string, name: string, password: stri
   return userId;
 }
 
-async function ensurePlatformAdmin(sql: Sql) {
-  await ensureLogin(sql, "admin@sociola.app", "Admin", "SociolaAdmin1");
-  const userId = await ensureLogin(sql, SUPER_EMAIL, "Super admin", SUPER_PASSWORD);
+/** Verified emails listed in `PLATFORM_ADMIN_EMAILS` (comma-separated) become super admins. */
+function configuredPlatformAdmins() {
+  return (process.env.PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter((item) => item.includes("@"));
+}
+
+async function ensurePlatformAdmin(sql: Sql, userId: string) {
+  if (isLocalDev()) {
+    await ensureLogin(sql, "admin@sociola.app", "Admin", "SociolaAdmin1");
+    const superId = await ensureLogin(sql, SUPER_EMAIL, "Super admin", SUPER_PASSWORD);
+    await sql`
+      insert into platform_admins (user_id) values (${superId})
+      on conflict (user_id) do nothing
+    `;
+  }
+  const admins = configuredPlatformAdmins();
+  if (!admins.length) return;
+  const rows = await sql<{ email: string; verified: unknown }>`
+    select email, "emailVerified" as verified from "user" where id = ${userId}
+  `;
+  const user = rows[0];
+  if (!user || !flag(user.verified) || !admins.includes(user.email.trim().toLowerCase())) return;
   await sql`
-    insert into platform_admins (user_id) values (${userId})
+    insert into platform_admins (user_id, role) values (${userId}, 'super')
     on conflict (user_id) do nothing
   `;
 }
@@ -409,15 +431,19 @@ async function notifyJoined(sql: Sql, orgId: string, person: { email: string; na
 }
 
 async function caller(sql: Sql, userId: string) {
-  const rows = await sql<{ id: string; email: string; name: string }>`
-    select id, email, name from "user" where id = ${userId}
+  const rows = await sql<{ id: string; email: string; name: string; verified: unknown }>`
+    select id, email, name, "emailVerified" as verified from "user" where id = ${userId}
   `;
-  return rows[0] ?? { id: userId, email: "", name: "Member" };
+  const row = rows[0];
+  if (!row) return { id: userId, email: "", name: "Member", verified: false };
+  return { id: row.id, email: row.email, name: row.name, verified: flag(row.verified) };
 }
 
 async function ensureWorkspace(sql: Sql, userId: string) {
   const user = await caller(sql, userId);
-  if (user.email) {
+  // Invites are matched by email, so only an address the person has proven
+  // with a code may claim one.
+  if (user.email && user.verified) {
     const invites = await sql<{ id: string; org_id: string; role: string }>`
       select id, org_id, role from memberships
       where status = 'invited' and user_id is null and lower(email) = lower(${user.email})
@@ -722,7 +748,7 @@ export const bootstrap = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<Boot> => {
     const sql = await getSql();
-    await ensurePlatformAdmin(sql);
+    await ensurePlatformAdmin(sql, context.userId);
     await ensureWorkspace(sql, context.userId);
     const prole = await platformRoleOf(sql, context.userId);
     const seeAll = prole === "super" || (Boolean(prole) && prole !== "support" && platformCan(prole, "orgs.read"));

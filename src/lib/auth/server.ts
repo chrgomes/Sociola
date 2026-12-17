@@ -1,8 +1,8 @@
 /**
  * Better Auth for Sociola (server-only).
  *
- * Sign-in is email and password, with email codes for sign-up and reset
- * (`./email-password`, `./email-otp`). Sessions live in the same database as app
+ * Sign-in is email and password. An email must be proven with a code before it
+ * can sign in (`./email-password`, `./email-otp`). Sessions live in the same database as app
  * data: Postgres when `DATABASE_URL` is set, otherwise the in-memory PGLite
  * database used for local development.
  *
@@ -24,7 +24,7 @@ import { emailAndPasswordConfig } from "./email-password";
 import { pgliteDialect } from "./pglite-dialect";
 
 // Start the database bootstrap as soon as the auth module loads.
-void ensureDbReady();
+void ensureDbReady().catch(() => undefined); // logged in ../db; retried on first query
 
 /** Read an env var, treating empty/whitespace as unset. */
 const env = (key: string): string | undefined => {
@@ -94,7 +94,7 @@ export const auth = betterAuth({
 
   session: { cookieCache: { enabled: false } },
 
-  ...(emailAndPasswordConfig ? { emailAndPassword: emailAndPasswordConfig } : {}),
+  emailAndPassword: emailAndPasswordConfig,
 
   // `__Host-` cookies: Secure, Path=/, no Domain, so no other site on a shared
   // parent domain can set a cookie this app would accept. Browsers allow Secure

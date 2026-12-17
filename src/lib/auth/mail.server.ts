@@ -57,3 +57,34 @@ export async function sendJoinedMail(input: { to: string; workspace: string; nam
     ].join("\n"),
   });
 }
+
+const CODE_PURPOSE: Record<string, string> = {
+  "sign-in": "finish signing in to Sociola",
+  "email-verification": "confirm your email for Sociola",
+  "forget-password": "reset your Sociola password",
+};
+
+export async function sendCodeMail(input: { to: string; code: string; purpose: string }) {
+  return deliver({
+    to: input.to,
+    subject: `Your Sociola code: ${input.code}`,
+    text: [
+      `Use this code to ${CODE_PURPOSE[input.purpose] ?? "continue on Sociola"}: ${input.code}`,
+      "",
+      "It expires in 5 minutes. If you did not ask for it, you can ignore this email.",
+    ].join("\n"),
+  });
+}
+
+export async function sendResetLinkMail(input: { to: string; url: string }) {
+  return deliver({
+    to: input.to,
+    subject: "Reset your Sociola password",
+    text: [
+      "Open this link to choose a new Sociola password:",
+      input.url,
+      "",
+      "If you did not ask for it, you can ignore this email.",
+    ].join("\n"),
+  });
+}
