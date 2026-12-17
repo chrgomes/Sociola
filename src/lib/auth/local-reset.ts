@@ -1,3 +1,5 @@
+import { isLocalDev } from "@/lib/local-dev";
+
 const links = new Map<string, { url: string; at: number }>();
 
 function key(email: string) {
@@ -6,7 +8,7 @@ function key(email: string) {
 
 /** True only for a local dev process. A public deploy must not reveal reset links. */
 export function localResetAllowed() {
-  return process.env.NODE_ENV !== "production" && !process.env.VERCEL;
+  return isLocalDev();
 }
 
 export function rememberResetLink(email: string, url: string) {

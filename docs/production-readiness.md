@@ -1,6 +1,6 @@
 # Production readiness
 
-This note answers the commercial-readiness checklist. Socialynx is **not** production-ready. A screen that renders, or a check that compiles, is not evidence that a feature is safe to sell.
+This note answers the commercial-readiness checklist. Sociola is **not** production-ready. A screen that renders, or a check that compiles, is not evidence that a feature is safe to sell.
 
 ## What the app now enforces
 
@@ -48,7 +48,7 @@ These items are still open. Do not describe them as complete.
 | Security review | No threat-model workshop, dependency scan, or secret scan is wired into a release pipeline. |
 | Tenant tests | Queries are scoped by workspace id. There is no automated suite that tries to read another tenant's rows. |
 | Backups | Without `DATABASE_URL`, data is in memory and dies with the process. With Postgres, backup and restore have not been tested here. |
-| Email and payments | Codes are shown on the page in local development. Plans do not charge a card. |
+| Email and payments | Sign-in codes and reset links are sent by SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`). Without SMTP a deployed app cannot create accounts. Codes are shown on the page only in local development. Plans do not charge a card. |
 | Public API | There is no supported external API, developer key, or signed webhook. Internal server functions are not a public interface. |
 | Product analytics | Activation is the checklist on the dashboard. There is no retention, churn, or revenue dashboard. |
 | Accessibility | The workspace has a skip link, labels, and a time zone. It has not been audited to WCAG 2.2 AA, and the copy is English only. |

@@ -1,6 +1,6 @@
-# Socialynx workspace guide
+# Sociola workspace guide
 
-Socialynx is a desk for planning social work for more than one company. Each company is its own workspace. A person can belong to more than one workspace and switch with the menu at the top.
+Sociola is a desk for planning social work for more than one company. Each company is its own workspace. A person can belong to more than one workspace and switch with the menu at the top.
 
 This guide matches the app as it runs today. Where a network, email, or card charge is not connected, the page says so and the app does not pretend the action happened.
 
@@ -9,7 +9,7 @@ This guide matches the app as it runs today. Where a network, email, or card cha
 | Page | Address | What it does |
 | --- | --- | --- |
 | Landing | `/` | Explains the product. The logo, **Create account**, and **Sign in** start from here. |
-| Sign in | `/login` | Email and password. The demo owner is filled in: `admin@marquee.app` / `MarqueeAdmin1`. |
+| Sign in | `/login` | Email and password. On a local development server the demo owner is `admin@sociola.app` / `SociolaAdmin1`; a deployed app has no demo logins. An account whose email is not confirmed gets a code first. |
 | Create account | `/signup` | Name, company, email, and password. A 6-digit code is required before the workspace opens. |
 | Forgot password | `/forgot-password` | Sends a 6-digit code, then asks for a new password. |
 | New password | `/reset-password` | Older reset links still land here. |
@@ -17,7 +17,7 @@ This guide matches the app as it runs today. Where a network, email, or card cha
 
 The logo on the sign-in and account pages returns to the landing page. The arrow in the top left goes to the previous page, or home if there is not one.
 
-Email is not connected. On this computer the 6-digit code is shown on the page and expires in 5 minutes. A public site will not show that code until a mail service is added.
+The account is created only once the 6-digit code proves the email, and the password is set after that. A deployed app emails the code through SMTP. A local development server shows it on the page instead. The code expires in 5 minutes.
 
 ## How a workspace is organized
 
@@ -43,7 +43,7 @@ Roles:
 
 Address: `/app`
 
-The home of the signed-in workspace. It shows your role, time zone, and counts of drafts, posts in review, queued posts, sandbox records, and failed posts. Those counts are records stored in Socialynx. They are not numbers from Instagram, X, or any other network.
+The home of the signed-in workspace. It shows your role, time zone, and counts of drafts, posts in review, queued posts, sandbox records, and failed posts. Those counts are records stored in Sociola. They are not numbers from Instagram, X, or any other network.
 
 **Create post** opens the composer.
 
@@ -86,7 +86,7 @@ A log your team types in. Nothing is fetched from a network. A reply saved here 
 
 Address: `/app/analytics`
 
-Charts count posts stored in Socialynx. Reach, impressions, and follower growth stay empty until a connected network grants insights.
+Charts count posts stored in Sociola. Reach, impressions, and follower growth stay empty until a connected network grants insights.
 
 ### Campaigns
 
@@ -98,7 +98,7 @@ A name, dates, budget, and KPI you type in. Actuals are manual. They are not imp
 
 Address: `/app/listening`
 
-A keyword reminder. Socialynx does not scrape networks or store public posts.
+A keyword reminder. Sociola does not scrape networks or store public posts.
 
 ### Automations
 
@@ -167,13 +167,13 @@ Address: `/app/settings`
 
 | Folder or file | What it is |
 | --- | --- |
-| `src/components/marquee/landing.tsx` | Landing page. |
-| `src/components/marquee/login-screen.tsx` | Sign in, create account, and password reset. |
-| `src/components/marquee/desk.tsx` | Most workspace screens. |
-| `src/components/marquee/compose.tsx` | The post composer. |
-| `src/components/marquee/shell.tsx` | The side menu and top bar. |
-| `src/lib/marquee/api.ts` | Server actions for the desk. |
-| `src/lib/marquee/networks.server.ts` | Network connect and send. |
+| `src/components/sociola/landing.tsx` | Landing page. |
+| `src/components/sociola/login-screen.tsx` | Sign in, create account, and password reset. |
+| `src/components/sociola/desk.tsx` | Most workspace screens. |
+| `src/components/sociola/compose.tsx` | The post composer. |
+| `src/components/sociola/shell.tsx` | The side menu and top bar. |
+| `src/lib/sociola/api.ts` | Server actions for the desk. |
+| `src/lib/sociola/networks.server.ts` | Network connect and send. |
 | `src/lib/auth/` | Sign in, codes, and sessions. |
 | `src/lib/error-component.tsx` | The 404 page. |
 | `migrations/` | Database tables. |

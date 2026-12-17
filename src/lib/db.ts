@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { SEEDED_LOGINS, isLocalDev } from "./local-dev";
 // Reloads so governance tables are created on the running database.
 
 /** Which database backend is active. */
@@ -12,10 +13,10 @@ const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
 
 /**
- * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
- * sandbox), otherwise a local embedded **PGLite** (Postgres compiled to WASM) so
- * the app has a working database even with nothing configured — the live preview
- * included. Swap in Neon later by just setting `DATABASE_URL`; no code changes.
+ * Active backend: real Postgres when `DATABASE_URL` is set (deployed), otherwise
+ * a local embedded **PGLite** (Postgres compiled to WASM, in memory) so local
+ * development works with nothing configured. Set `DATABASE_URL` to switch; no
+ * code changes.
  */
 export const dbSource: DbSource = databaseUrl ? "neon" : "pglite";
 
@@ -168,8 +169,33 @@ async function createPgliteSql(): Promise<Sql> {
   });
 }
 
+/**
+ * Outside local development, make every seeded demo login unusable: take away
+ * platform rights, remove its password, and end its sessions. Each statement is
+ * a no-op once done.
+ */
+async function revokeSeededLogins(sql: Sql) {
+  for (const email of SEEDED_LOGINS) {
+    const users = await sql<{ id: string }>`select id from "user" where lower(email) = lower(${email})`;
+    for (const user of users) {
+      await sql`delete from platform_admins where user_id = ${user.id}`;
+      await sql`delete from "account" where "userId" = ${user.id} and "providerId" = 'credential'`;
+      await sql`delete from "session" where "userId" = ${user.id}`;
+    }
+  }
+}
+
 async function seedLogins(sql: Sql) {
-  if (process.env.NODE_ENV === "production" || process.env.VERCEL) return;
+  if (!isLocalDev()) {
+    try {
+      await revokeSeededLogins(sql);
+    } catch (error) {
+      // Tables are missing before the first migration; sign-in also refuses
+      // these logins (`isBlockedSeededLogin`), so this is a clean-up only.
+      console.error("[db] could not revoke seeded logins:", error instanceof Error ? error.message : error);
+    }
+    return;
+  }
   async function ensure(email: string, name: string, password: string) {
     const existing = await sql<{ id: string }>`select id from "user" where lower(email) = lower(${email})`;
     if (existing[0]) return existing[0].id;
@@ -187,8 +213,8 @@ async function seedLogins(sql: Sql) {
     `;
     return userId;
   }
-  await ensure("admin@marquee.app", "Admin", "MarqueeAdmin1");
-  const superId = await ensure("super@socialynx.app", "Super admin", "SocialynxAdmin1");
+  await ensure("admin@sociola.app", "Admin", "SociolaAdmin1");
+  const superId = await ensure("super@sociola.app", "Super admin", "SociolaAdmin1");
   await sql`
     insert into platform_admins (user_id) values (${superId})
     on conflict (user_id) do nothing
@@ -247,25 +273,24 @@ export async function getPglite(): Promise<import("@electric-sql/pglite").PGlite
  *
  * - **PGLite** (preview / no `DATABASE_URL`): open the in-memory DB and apply
  *   `migrations/*.sql`. Idempotent — concurrent callers share one promise.
- * - **Neon**: no-op (pool is created lazily on first query).
+ * - **Postgres**: open the pool, apply migrations and drop seeded demo logins,
+ *   so a production deploy revokes them before anyone can sign in.
  *
  * Vite `configureServer` awaits this at dev startup; production imports of this
  * module kick it off immediately (see bottom of file).
  */
 export function ensureDbReady(): Promise<void> {
-  if (dbSource !== "pglite") return Promise.resolve();
   return getSql().then(() => undefined);
 }
 
-// Server-only eager start: kick PGLite bootstrap as soon as this module loads in
+// Server-only eager start: bootstrap the database as soon as this module loads in
 // Node. Client bundles never hit this path (`getSql` throws in the browser).
 const globalBoot = globalThis as typeof globalThis & {
   __pgBootstrapPromise__?: Promise<void>;
 };
-if (typeof window === "undefined" && dbSource === "pglite") {
+if (typeof window === "undefined") {
   globalBoot.__pgBootstrapPromise__ = ensureDbReady().catch((err) => {
     globalBoot.__pgBootstrapPromise__ = undefined;
-    console.error("[db] PGLite bootstrap failed:", err);
-    throw err;
+    console.error("[db] bootstrap failed (retried on next query):", err);
   });
 }

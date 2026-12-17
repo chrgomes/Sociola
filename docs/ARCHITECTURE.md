@@ -1,4 +1,4 @@
-# Socialynx
+# Sociola
 
 Social operations desk: plan, review, queue, and keep an honest record.
 
@@ -10,7 +10,7 @@ Every mutation loads the caller's membership for the workspace id and checks a r
 
 ## Plans
 
-Trial, Studio, and Agency limits live in `src/lib/marquee/domain.ts`. Billing changes entitlements only. No card is charged.
+Trial, Studio, and Agency limits live in `src/lib/sociola/domain.ts`. Billing changes entitlements only. No card is charged.
 
 ## Networks
 

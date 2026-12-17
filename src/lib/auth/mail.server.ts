@@ -20,9 +20,9 @@ async function deliver(input: { to: string; subject: string; text: string }) {
 export async function sendAccessMail(input: { to: string; workspace: string; role: string; password: string; signInUrl: string }) {
   return deliver({
     to: input.to,
-    subject: `Your Socialynx access to ${input.workspace}`,
+    subject: `Your Sociola access to ${input.workspace}`,
     text: [
-      `You have access to ${input.workspace} on Socialynx as ${input.role}.`,
+      `You have access to ${input.workspace} on Sociola as ${input.role}.`,
       "",
       `Sign in: ${input.signInUrl}`,
       `Email: ${input.to}`,
@@ -36,9 +36,9 @@ export async function sendAccessMail(input: { to: string; workspace: string; rol
 export async function sendPasswordChangedMail(input: { to: string }) {
   return deliver({
     to: input.to,
-    subject: "Your Socialynx password was changed",
+    subject: "Your Sociola password was changed",
     text: [
-      "Your Socialynx password was changed.",
+      "Your Sociola password was changed.",
       "",
       "If you did this, no further action is needed.",
       "If you did not change it, sign in and choose a new password, or ask a workspace admin for help.",
@@ -54,6 +54,37 @@ export async function sendJoinedMail(input: { to: string; workspace: string; nam
       `${input.name} (${input.email}) joined ${input.workspace} as ${input.role}.`,
       "",
       "Review the Team page if you did not expect this person.",
+    ].join("\n"),
+  });
+}
+
+const CODE_PURPOSE: Record<string, string> = {
+  "sign-in": "finish signing in to Sociola",
+  "email-verification": "confirm your email for Sociola",
+  "forget-password": "reset your Sociola password",
+};
+
+export async function sendCodeMail(input: { to: string; code: string; purpose: string }) {
+  return deliver({
+    to: input.to,
+    subject: `Your Sociola code: ${input.code}`,
+    text: [
+      `Use this code to ${CODE_PURPOSE[input.purpose] ?? "continue on Sociola"}: ${input.code}`,
+      "",
+      "It expires in 5 minutes. If you did not ask for it, you can ignore this email.",
+    ].join("\n"),
+  });
+}
+
+export async function sendResetLinkMail(input: { to: string; url: string }) {
+  return deliver({
+    to: input.to,
+    subject: "Reset your Sociola password",
+    text: [
+      "Open this link to choose a new Sociola password:",
+      input.url,
+      "",
+      "If you did not ask for it, you can ignore this email.",
     ].join("\n"),
   });
 }

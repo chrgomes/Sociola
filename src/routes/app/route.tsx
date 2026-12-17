@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { WorkspaceProvider } from "@/components/marquee/provider";
+import { WorkspaceProvider } from "@/components/sociola/provider";
 
 export const Route = createFileRoute("/app")({
   component: function AppLayout() {

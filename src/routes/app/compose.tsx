@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ComposeScreen } from "@/components/marquee/compose";
+import { ComposeScreen } from "@/components/sociola/compose";
 
 type ComposeSearch = { post: string };
 

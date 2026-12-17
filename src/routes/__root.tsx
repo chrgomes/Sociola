@@ -2,11 +2,11 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth/provider";
-import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { ThemeFollow, useDark } from "@/components/marquee/theme";
+import { ThemeFollow, useDark } from "@/components/sociola/theme";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Socialynx";
+const APP_NAME = "Sociola";
+const DESCRIPTION = "Sociola is a social operations desk for planning, approval, and honest scheduling.";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -18,7 +18,15 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "Socialynx is a social operations desk for planning, approval, and honest scheduling." },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: APP_NAME },
+      { property: "og:title", content: APP_NAME },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:image", content: "/og.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#101110" },
     ],
     links: [
@@ -36,12 +44,11 @@ export const Route = createRootRoute({
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var s=localStorage.getItem("marquee-theme");var dark=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",dark)}catch(e){}`,
+            __html: `try{var s=localStorage.getItem("sociola-theme");var dark=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",dark)}catch(e){}`,
           }}
         />
       </head>
       <body>
-        <PreviewHostBridge />
         <ThemeFollow />
         <QueryClientProvider client={queryClient}>
           <AuthProvider>

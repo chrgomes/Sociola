@@ -10,7 +10,7 @@ export const localResetLink = createServerFn({ method: "POST" })
 export const localOtp = createServerFn({ method: "POST" })
   .validator((input: { email?: string; purpose?: string }) => ({
     email: String(input?.email ?? "").slice(0, 200),
-    purpose: input?.purpose === "forget-password" ? "forget-password" : "email-verification",
+    purpose: input?.purpose === "forget-password" ? "forget-password" : input?.purpose === "sign-in" ? "sign-in" : "email-verification",
   }))
   .handler(async ({ data }) => {
     return { local: localResetAllowed(), code: readOtp(data.email, data.purpose) };

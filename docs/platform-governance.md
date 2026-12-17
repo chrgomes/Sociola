@@ -1,6 +1,6 @@
 # Platform governance
 
-Server checks live in `scripts/platform-access.mjs` and `src/lib/marquee/api.ts`. Hiding a button is not authorization.
+Server checks live in `scripts/platform-access.mjs` and `src/lib/sociola/api.ts`. Hiding a button is not authorization.
 
 ## Roles
 
@@ -31,4 +31,5 @@ Organization roles (owner, admin, manager, editor, approver, analyst) still appl
 - A separate tamper-proof audit store. Rows sit in the app database.
 - Dual approval from a second person. Granting super admin is limited to an existing super admin, audited, and cannot be self-assigned.
 - Alerts to an outside incident system.
-- The local preview still creates `super@socialynx.app` so the console can be opened. That seed does not run when `NODE_ENV` is production or `VERCEL` is set.
+- A local development server creates `super@sociola.app` so the console can be opened. A deployed app never creates it, and on start-up it removes the password, sessions, and platform role from that login and from the older seeded demo logins.
+- To make a real platform admin on a deployed app, list their email in `PLATFORM_ADMIN_EMAILS` (comma-separated). The person becomes a super admin the next time they open the app, once their email is confirmed.
