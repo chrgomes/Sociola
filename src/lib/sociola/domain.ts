@@ -502,6 +502,8 @@ export const STATUS_LABEL: Record<string, string> = {
   failed: "Failed",
   ambiguous: "Unconfirmed",
   dead: "Needs recovery",
+  retried: "Retried",
+  closed: "Closed",
   cancelled: "Cancelled",
 };
 

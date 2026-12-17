@@ -249,14 +249,8 @@ export async function handleStripeWebhook(request: Request) {
   const payload = await request.text();
   const secret = env("STRIPE_WEBHOOK_SECRET");
   if (!secret) return Response.json({ error: "Stripe webhook secret is not set." }, { status: 503 });
-  const header = request.headers.get("stripe-signature") ?? "";
-  const parts = Object.fromEntries(header.split(",").map((part) => part.split("=") as [string, string]));
-  if (!parts.t || !parts.v1) return Response.json({ error: "Missing Stripe signature." }, { status: 400 });
-  const { createHmac, timingSafeEqual } = await import("node:crypto");
-  const expected = createHmac("sha256", secret).update(`${parts.t}.${payload}`).digest("hex");
-  const left = Buffer.from(expected);
-  const right = Buffer.from(parts.v1);
-  if (left.length !== right.length || !timingSafeEqual(left, right)) return Response.json({ error: "Invalid Stripe signature." }, { status: 400 });
+  const checked = await checkStripeSignature(payload, request.headers.get("stripe-signature") ?? "", secret);
+  if (checked) return Response.json({ error: checked }, { status: 400 });
   const event = JSON.parse(payload) as { type?: string; data?: { object?: Record<string, unknown> } };
   const object = event.data?.object ?? {};
   const sql = await getSql();
@@ -272,8 +266,17 @@ export async function handleStripeWebhook(request: Request) {
     }
   }
   if (event.type === "invoice.paid") {
-    const metadata = (object.metadata ?? (object.subscription_details && (object.subscription_details as { metadata?: { orgId?: string } }).metadata) ?? {}) as { orgId?: string };
-    const orgId = String(metadata.orgId ?? object.client_reference_id ?? "");
+    // An invoice's own metadata is usually `{}`. The workspace id lives on the
+    // subscription: under `parent.subscription_details` on current API
+    // versions, `subscription_details` on older ones. Fall back to the stored
+    // subscription or customer id.
+    const parent = object.parent as { subscription_details?: { metadata?: unknown; subscription?: unknown } } | undefined;
+    const details = (parent?.subscription_details ?? object.subscription_details) as { metadata?: unknown; subscription?: unknown } | undefined;
+    const subscription = text(details?.subscription) || text(object.subscription);
+    const orgId = orgIdIn(object.metadata) || orgIdIn(details?.metadata)
+      || await orgBySubscription(sql, subscription)
+      || await orgByCustomer(sql, text(object.customer));
+    if (!orgId) console.warn(JSON.stringify({ event: "stripe.invoice_unmatched", invoice: text(object.id) }));
     await recordPayment(sql, { provider: "stripe", ref: String(object.id ?? ""), orgId, amountCents: Number(object.amount_paid ?? 0), currency: String(object.currency ?? "usd") });
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
@@ -286,6 +289,46 @@ export async function handleStripeWebhook(request: Request) {
     if (orgId) await saveBilling(sql, orgId, "stripe", status, String(object.customer ?? ""), String(object.id ?? ""), plan);
   }
   return Response.json({ received: true });
+}
+
+/** Stripe rejects events older than this; so do we, to stop replays. */
+const STRIPE_TOLERANCE_SECONDS = 300;
+
+/** `null` when the `stripe-signature` header is valid for this payload, else the reason. */
+async function checkStripeSignature(payload: string, header: string, secret: string, now = Date.now()): Promise<string | null> {
+  let timestamp = "";
+  const signatures: string[] = [];
+  for (const part of header.split(",")) {
+    const at = part.indexOf("=");
+    if (at < 0) continue;
+    const key = part.slice(0, at).trim();
+    const value = part.slice(at + 1).trim();
+    if (key === "t") timestamp = value;
+    if (key === "v1" && value) signatures.push(value); // several during secret rotation
+  }
+  if (!/^\d+$/.test(timestamp) || !signatures.length) return "Missing Stripe signature.";
+  if (Math.abs(now / 1000 - Number(timestamp)) > STRIPE_TOLERANCE_SECONDS) return "Stripe signature is too old.";
+  const { createHmac, timingSafeEqual } = await import("node:crypto");
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex"));
+  const match = signatures.some((signature) => {
+    const given = Buffer.from(signature);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+  return match ? null : "Invalid Stripe signature.";
+}
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function orgIdIn(metadata: unknown) {
+  return metadata && typeof metadata === "object" ? text((metadata as { orgId?: unknown }).orgId) : "";
+}
+
+async function orgByCustomer(sql: Sql, customer: string) {
+  if (!customer) return "";
+  const rows = await sql<{ id: string }>`select id from organizations where billing_customer = ${customer} limit 1`;
+  return rows[0]?.id ?? "";
 }
 
 async function orgBySubscription(sql: Sql, subscription: string) {

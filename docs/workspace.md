@@ -132,7 +132,7 @@ A due post is sent only when that network is connected and accepts it. Text can 
 
 Address: `/app/team`
 
-Invite a person by email and role. No invite email is sent. They join when they create an account or sign in with that same address. The plan limits how many people a workspace can hold.
+Invite a person by email and role. They get an invite email, and they join once they create an account or sign in with that same address, which they confirm with an emailed code. No account or password is made for them. The plan limits how many people a workspace can hold, and pending invites count toward it.
 
 ### Billing
 

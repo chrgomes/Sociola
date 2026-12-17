@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
 import { getSql, type Sql } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth/verify.server";
 import { can, isRole, planById, providerById } from "@/lib/sociola/domain";
 import { NETWORKS, callbackPath, networkById, type NetworkSpec } from "@/lib/sociola/networks";
 
@@ -242,9 +243,16 @@ export async function finishConnect(request: Request, provider: string) {
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
   if (!code || !state) return failed("The network did not return a code.");
+  // The callback must land in the same signed-in browser that started the
+  // connect. Otherwise a link carrying someone else's `state` (or an attacker's
+  // own code) could attach an account to the wrong workspace.
+  const user = await getSessionUser();
+  if (!user) return failed("Sign in, then connect the account again.");
   const sql = await getSql();
   const rows = await sql<{ org_id: string; user_id: string; provider: string; code_verifier: string | null }>`
-    delete from oauth_states where state = ${state} and provider = ${spec.id} and created_at > now() - interval '15 minutes'
+    delete from oauth_states
+    where state = ${state} and provider = ${spec.id} and user_id = ${user.id}
+      and created_at > now() - interval '15 minutes'
     returning org_id, user_id, provider, code_verifier
   `;
   const saved = rows[0];

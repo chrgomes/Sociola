@@ -17,18 +17,17 @@ async function deliver(input: { to: string; subject: string; text: string }) {
   return { sent: true as const };
 }
 
-export async function sendAccessMail(input: { to: string; workspace: string; role: string; password: string; signInUrl: string }) {
+export async function sendInviteMail(input: { to: string; workspace: string; role: string; inviter: string; signUpUrl: string; signInUrl: string }) {
   return deliver({
     to: input.to,
-    subject: `Your Sociola access to ${input.workspace}`,
+    subject: `${input.inviter} invited you to ${input.workspace} on Sociola`,
     text: [
-      `You have access to ${input.workspace} on Sociola as ${input.role}.`,
+      `${input.inviter} invited you to join ${input.workspace} on Sociola as ${input.role}.`,
       "",
-      `Sign in: ${input.signInUrl}`,
-      `Email: ${input.to}`,
-      `Temporary password: ${input.password}`,
+      `New to Sociola? Create an account with this email address: ${input.signUpUrl}`,
+      `Already have an account? Sign in: ${input.signInUrl}`,
       "",
-      "The first time you sign in, choose a new password. It needs at least 8 characters, one uppercase letter, one number, and one symbol.",
+      "You join the workspace once you sign in with this address. If you did not expect this, ignore this email.",
     ].join("\n"),
   });
 }

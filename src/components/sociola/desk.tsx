@@ -100,13 +100,19 @@ function useSaver() {
 }
 
 export function DashboardScreen() {
-  const { boot, reload } = useWorkspace();
+  const { boot } = useWorkspace();
   const navigate = useNavigate();
-  const { busy, go } = useSaver();
+  const toConsole = boot.platformRole === "super";
   useEffect(() => {
-    if (boot.platformRole === "super") void navigate({ to: "/app/platform", replace: true });
-  }, [boot.platformRole, navigate]);
-  if (boot.platformRole === "super") return null;
+    if (toConsole) void navigate({ to: "/app/platform", replace: true });
+  }, [toConsole, navigate]);
+  // Hooks below must run on every render, so the dashboard is its own component.
+  return toConsole ? null : <Dashboard />;
+}
+
+function Dashboard() {
+  const { boot, reload } = useWorkspace();
+  const { busy, go } = useSaver();
   const [brand, setBrand] = useState("");
   const [network, setNetwork] = useState("");
   const [status, setStatus] = useState("");
@@ -989,31 +995,28 @@ export function AccountsScreen() {
 export function TeamScreen() {
   const { boot, reload } = useWorkspace();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState("editor");
   const [templateName, setTemplateName] = useState("");
   const [templateBody, setTemplateBody] = useState("");
   const manage = can(boot.role, "members", boot.access);
   return (
     <div className="grid gap-4">
-      <PageHeader kicker="Team" title="People" lede="A new person gets a temporary password and an email with the sign-in address. The first time they sign in, they must choose a new password." />
+      <PageHeader kicker="Team" title="People" lede="An invited person gets an email. They join once they sign in or create an account with that address, which they confirm with an emailed code." />
       {manage ? (
         <Card className="grid gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Email"><input className={controlClass} type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" /></Field>
-            <Field label="Password"><input className={controlClass} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" /></Field>
             <Field label="Role">
               <select className={controlClass} value={role} onChange={(event) => setRole(event.target.value)}>
                 {["admin", "manager", "editor", "approver", "analyst"].map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </Field>
           </div>
-          <p className="text-xs text-pretty text-muted">At least 8 characters, one uppercase letter, one number, and one symbol. This temporary password is in the email. They replace it at first sign-in.</p>
           <Button onClick={() => void run(async () => {
-            const result = await inviteMember({ data: { orgId: boot.org.id, email, role, password } });
-            if (result.ok) setPassword("");
+            const result = await inviteMember({ data: { orgId: boot.org.id, email, role } });
+            if (result.ok) setEmail("");
             return result;
-          }, reload)}>Add person</Button>
+          }, reload)}>Send invite</Button>
         </Card>
       ) : null}
       {boot.members.map((member) => (

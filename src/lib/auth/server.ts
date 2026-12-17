@@ -34,6 +34,18 @@ const env = (key: string): string | undefined => {
 
 const isProduction = process.env.NODE_ENV === "production";
 
+function ipAddressHeaders(): string[] | undefined {
+  const listed = env("AUTH_IP_HEADERS")?.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  if (listed?.length) return listed;
+  if (process.env.VERCEL) return ["x-vercel-forwarded-for", "x-real-ip"];
+  return undefined; // Better Auth's default: a single-value x-forwarded-for
+}
+
+// Sign-up, unverified sign-in, password reset and invites all send email.
+if (isProduction && !(env("SMTP_HOST") && env("SMTP_FROM"))) {
+  console.error("[auth] SMTP_HOST and SMTP_FROM are not set: sign-up codes, password resets and invites cannot be emailed.");
+}
+
 /**
  * Local development secret. It is kept on `globalThis` so a hot reload of this
  * module does not invalidate sessions stored in the in-memory database.
@@ -100,6 +112,10 @@ export const auth = betterAuth({
   // parent domain can set a cookie this app would accept. Browsers allow Secure
   // cookies on http://localhost, so local development still works.
   advanced: {
+    // Rate limits are kept per client IP. Read it only from headers the host
+    // sets itself (a client could forge any other): Vercel's edge overwrites
+    // these two. Behind another proxy, list its header in AUTH_IP_HEADERS.
+    ipAddress: { ipAddressHeaders: ipAddressHeaders() },
     useSecureCookies: false,
     defaultCookieAttributes: { secure: true, sameSite: "lax", path: "/" },
     cookies: {

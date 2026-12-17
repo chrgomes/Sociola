@@ -48,7 +48,7 @@ These items are still open. Do not describe them as complete.
 | Security review | No threat-model workshop, dependency scan, or secret scan is wired into a release pipeline. |
 | Tenant tests | Queries are scoped by workspace id. There is no automated suite that tries to read another tenant's rows. |
 | Backups | Without `DATABASE_URL`, data is in memory and dies with the process. With Postgres, backup and restore have not been tested here. |
-| Email and payments | Sign-in codes and reset links are sent by SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`). Without SMTP a deployed app cannot create accounts. Codes are shown on the page only in local development. Plans do not charge a card. |
+| Email and payments | Sign-in codes, reset links and invites are sent by SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`). Without SMTP a deployed app cannot create accounts. Codes are shown on the page only in local development. Plans do not charge a card. |
 | Public API | There is no supported external API, developer key, or signed webhook. Internal server functions are not a public interface. |
 | Product analytics | Activation is the checklist on the dashboard. There is no retention, churn, or revenue dashboard. |
 | Accessibility | The workspace has a skip link, labels, and a time zone. It has not been audited to WCAG 2.2 AA, and the copy is English only. |
@@ -65,3 +65,7 @@ Before any production release, do all of the following and keep the results:
 5. Write down what is still broken.
 
 Until that record exists, this build is a working desk, not a commercial launch.
+
+## Rate limits
+
+Sign-in, code and reset requests are rate limited per client IP. On Vercel the IP is read from `x-vercel-forwarded-for` and `x-real-ip`, which Vercel sets itself. Behind another proxy, set `AUTH_IP_HEADERS` to the header that proxy sets (comma-separated, checked in order). Never list a header that clients can send directly. Without a usable IP header, all visitors share one limit.
