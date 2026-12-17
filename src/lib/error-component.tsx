@@ -67,7 +67,7 @@ export function NotFoundComponent() {
         <p className="mt-8 text-xs font-semibold tracking-[0.16em] text-muted uppercase">Missing page</p>
         <h1 className="mt-2 font-display text-5xl leading-none">This page is not on the desk.</h1>
         <p className="mt-4 text-sm text-pretty text-muted">
-          The address does not match a Socialynx page. You will go back to the previous page, or home, in {seconds} {seconds === 1 ? "second" : "seconds"}.
+          The address does not match a Sociola page. You will go back to the previous page, or home, in {seconds} {seconds === 1 ? "second" : "seconds"}.
         </p>
         <div className="mt-6 h-1 overflow-hidden rounded-full bg-chip">
           <div className="h-full rounded-full bg-ink transition-all duration-1000" style={{ width: `${(seconds / 4) * 100}%` }} />

@@ -6,7 +6,7 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { ThemeFollow, useDark } from "@/components/marquee/theme";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Socialynx";
+const APP_NAME = "Sociola";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -18,7 +18,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "Socialynx is a social operations desk for planning, approval, and honest scheduling." },
+      { name: "description", content: "Sociola is a social operations desk for planning, approval, and honest scheduling." },
       { name: "theme-color", content: "#101110" },
     ],
     links: [

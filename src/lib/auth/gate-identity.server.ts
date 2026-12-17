@@ -12,8 +12,8 @@ export const GATE_JWKS_PATH = "/__gate/identity-key";
 const JWKS_CACHE_TTL_MS = 300_000;
 const PREVIEW_AUDIENCE = "preview";
 export const PREVIEW_GATE_ORIGIN = "http://127.0.0.1:6014";
-const FALLBACK_EMAIL_DOMAIN = "viewer.socialynx.invalid";
-const FALLBACK_NAME = "Socialynx user";
+const FALLBACK_EMAIL_DOMAIN = "viewer.sociola.invalid";
+const FALLBACK_NAME = "Sociola user";
 
 export type GateIdentity = {
   sub: string;

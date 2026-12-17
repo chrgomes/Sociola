@@ -20,9 +20,9 @@ async function deliver(input: { to: string; subject: string; text: string }) {
 export async function sendAccessMail(input: { to: string; workspace: string; role: string; password: string; signInUrl: string }) {
   return deliver({
     to: input.to,
-    subject: `Your Socialynx access to ${input.workspace}`,
+    subject: `Your Sociola access to ${input.workspace}`,
     text: [
-      `You have access to ${input.workspace} on Socialynx as ${input.role}.`,
+      `You have access to ${input.workspace} on Sociola as ${input.role}.`,
       "",
       `Sign in: ${input.signInUrl}`,
       `Email: ${input.to}`,
@@ -36,9 +36,9 @@ export async function sendAccessMail(input: { to: string; workspace: string; rol
 export async function sendPasswordChangedMail(input: { to: string }) {
   return deliver({
     to: input.to,
-    subject: "Your Socialynx password was changed",
+    subject: "Your Sociola password was changed",
     text: [
-      "Your Socialynx password was changed.",
+      "Your Sociola password was changed.",
       "",
       "If you did this, no further action is needed.",
       "If you did not change it, sign in and choose a new password, or ask a workspace admin for help.",

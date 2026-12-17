@@ -31,4 +31,4 @@ Organization roles (owner, admin, manager, editor, approver, analyst) still appl
 - A separate tamper-proof audit store. Rows sit in the app database.
 - Dual approval from a second person. Granting super admin is limited to an existing super admin, audited, and cannot be self-assigned.
 - Alerts to an outside incident system.
-- The local preview still creates `super@socialynx.app` so the console can be opened. That seed does not run when `NODE_ENV` is production or `VERCEL` is set.
+- The local preview still creates `super@sociola.app` so the console can be opened. That seed does not run when `NODE_ENV` is production or `VERCEL` is set.

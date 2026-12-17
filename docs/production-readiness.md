@@ -1,6 +1,6 @@
 # Production readiness
 
-This note answers the commercial-readiness checklist. Socialynx is **not** production-ready. A screen that renders, or a check that compiles, is not evidence that a feature is safe to sell.
+This note answers the commercial-readiness checklist. Sociola is **not** production-ready. A screen that renders, or a check that compiles, is not evidence that a feature is safe to sell.
 
 ## What the app now enforces
 

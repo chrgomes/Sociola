@@ -484,14 +484,14 @@ test("strips install params from the app link", () => {
 });
 
 test("names the install page from host slug", () => {
-  assert.equal(appNameFromHost("localhost:8080"), "Socialynx");
-  assert.equal(appNameFromHost("172.17.154.217:8080"), "Socialynx");
+  assert.equal(appNameFromHost("localhost:8080"), "Sociola");
+  assert.equal(appNameFromHost("172.17.154.217:8080"), "Sociola");
   assert.equal(appNameFromHost("wild-race.grok.me"), "Wild Race");
 });
 
 test("rejects hosts that are not plain slugs", () => {
-  assert.equal(appNameFromHost("<script>alert(1)</script>"), "Socialynx");
-  assert.equal(appNameFromHost('"><img src=x onerror=1>.grok.me'), "Socialynx");
+  assert.equal(appNameFromHost("<script>alert(1)</script>"), "Sociola");
+  assert.equal(appNameFromHost('"><img src=x onerror=1>.grok.me'), "Sociola");
 });
 
 test("renders install page markup", () => {

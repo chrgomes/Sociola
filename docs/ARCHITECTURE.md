@@ -1,4 +1,4 @@
-# Socialynx
+# Sociola
 
 Social operations desk: plan, review, queue, and keep an honest record.
 

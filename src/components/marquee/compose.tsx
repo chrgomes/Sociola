@@ -309,7 +309,7 @@ export function ComposeScreen({ postId }: { postId: string }) {
                   <Button variant="quiet" disabled={busy} onClick={() => void run(() => simulateFailure({ data: { orgId: boot.org.id, postId: post.id } }), reload)}>Simulate failure</Button>
                 ) : null}
               </div>
-              <p className="text-xs text-muted">Simulate failure writes a Socialynx log only. No network is contacted.</p>
+              <p className="text-xs text-muted">Simulate failure writes a Sociola log only. No network is contacted.</p>
               {confirmDelete ? (
                 <Button variant="danger" disabled={busy} onClick={() => void run(() => deletePost({ data: { orgId: boot.org.id, postId: post.id } }), reload).then(() => navigate({ to: "/app/calendar" }))}>Confirm delete</Button>
               ) : (

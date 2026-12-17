@@ -226,7 +226,7 @@ function waitForPopupToken(popup: Window): Promise<string | null> {
  */
 export async function signOut(redirectTo = "/login"): Promise<void> {
   try {
-    sessionStorage.removeItem("socialynx-last-active");
+    sessionStorage.removeItem("sociola-last-active");
   } catch {
     /* storage unavailable */
   }

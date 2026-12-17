@@ -116,8 +116,8 @@ async function supportFor(sql: Sql, userId: string, orgId: string) {
   return rows[0] ?? null;
 }
 
-const SUPER_EMAIL = "super@socialynx.app";
-const SUPER_PASSWORD = "SocialynxAdmin1";
+const SUPER_EMAIL = "super@sociola.app";
+const SUPER_PASSWORD = "SociolaAdmin1";
 
 async function ensureLogin(sql: Sql, email: string, name: string, password: string) {
   const existing = await sql<{ id: string }>`select id from "user" where lower(email) = lower(${email})`;
@@ -267,7 +267,7 @@ async function notifyChats(sql: Sql, orgId: string, title: string, body: string,
     if (only && row.provider !== only) continue;
     const text = `${title}\n${body}`.slice(0, 3000);
     const payload = row.provider === "slack"
-      ? { text: `Socialynx — ${text}` }
+      ? { text: `Sociola — ${text}` }
       : {
           type: "message",
           attachments: [{
@@ -277,7 +277,7 @@ async function notifyChats(sql: Sql, orgId: string, title: string, body: string,
               type: "AdaptiveCard",
               version: "1.4",
               body: [
-                { type: "TextBlock", text: "Socialynx", weight: "Bolder", wrap: true },
+                { type: "TextBlock", text: "Sociola", weight: "Bolder", wrap: true },
                 { type: "TextBlock", text, wrap: true },
               ],
             },
@@ -1457,7 +1457,7 @@ export const simulateFailure = createServerFn({ method: "POST" })
     const posts = await sql<{ status: string }>`select status from posts where id = ${data.postId} and org_id = ${access.org.id}`;
     if (!posts[0]) return { ok: false, error: "Post not found." };
     const variants = await sql<{ provider: string }>`select provider from post_variants where post_id = ${data.postId} and org_id = ${access.org.id}`;
-    const detail = "Simulated failure inside Socialynx. No request was sent to the network. No provider id was returned.";
+    const detail = "Simulated failure inside Sociola. No request was sent to the network. No provider id was returned.";
     const list = variants.length ? variants : [{ provider: "none" }];
     for (const variant of list) {
       await sql`
@@ -2209,7 +2209,7 @@ export const testChatHook = createServerFn({ method: "POST" })
     const access = await gate(sql, context.userId, data.orgId, "org");
     const rows = await sql<{ provider: string }>`select provider from chat_hooks where org_id = ${access.org.id} and provider = ${data.provider}`;
     if (!rows[0]) return { ok: false, error: "Save a webhook first." };
-    await notifyChats(sql, access.org.id, "Test from Socialynx", "This workspace can send notices here. Social posts are not published from this message.", data.provider === "teams" ? "teams" : "slack");
+    await notifyChats(sql, access.org.id, "Test from Sociola", "This workspace can send notices here. Social posts are not published from this message.", data.provider === "teams" ? "teams" : "slack");
     return { ok: true };
   });
 

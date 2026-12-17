@@ -234,7 +234,7 @@ export function DashboardScreen() {
         </Card>
         <Card>
           <h2 className="font-medium">Studio notes</h2>
-          {boot.aiRuns[0] ? <p className="mt-2 text-sm text-pretty whitespace-pre-wrap">{boot.aiRuns[0].output.slice(0, 500)}</p> : <p className="mt-2 text-sm text-muted">Recommendations show up after you generate them. Socialynx will not invent performance stats.</p>}
+          {boot.aiRuns[0] ? <p className="mt-2 text-sm text-pretty whitespace-pre-wrap">{boot.aiRuns[0].output.slice(0, 500)}</p> : <p className="mt-2 text-sm text-muted">Recommendations show up after you generate them. Sociola will not invent performance stats.</p>}
         </Card>
         <Card>
           <h2 className="font-medium">Connections</h2>
@@ -438,7 +438,7 @@ export function AnalyticsScreen() {
       <PageHeader
         kicker="Records"
         title="Analytics"
-        lede="These charts count Socialynx posts. Reach, impressions, and follower growth are unavailable until a network grants insights."
+        lede="These charts count Sociola posts. Reach, impressions, and follower growth are unavailable until a network grants insights."
         action={<div className="flex gap-2"><Button variant="quiet" onClick={download}>Download CSV</Button><Button variant="quiet" onClick={() => window.print()}>Print</Button></div>}
       />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -784,7 +784,7 @@ export function ListeningScreen() {
   const [note, setNote] = useState("");
   return (
     <div className="grid gap-4">
-      <PageHeader kicker="Listening" title="Keywords" lede="Collection is off. Socialynx does not scrape networks or store public posts. A keyword here is only a reminder." />
+      <PageHeader kicker="Listening" title="Keywords" lede="Collection is off. Sociola does not scrape networks or store public posts. A keyword here is only a reminder." />
       <Banner>No mentions, sentiment, or share of voice are available. Turning this on would require an authorized provider, and none is connected.</Banner>
       <Card className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="Keyword"><input className={controlClass} value={keyword} onChange={(event) => setKeyword(event.target.value)} /></Field>
@@ -1250,7 +1250,7 @@ export function SettingsScreen() {
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = "socialynx-workspace.json";
+            link.download = "sociola-workspace.json";
             link.click();
             URL.revokeObjectURL(url);
           })}>Download workspace data</Button>

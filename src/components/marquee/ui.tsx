@@ -120,8 +120,8 @@ export function StatusPill({ status, sample }: { status: string; sample?: boolea
 export function Logo({ className = "h-9 w-auto" }: { className?: string }) {
   return (
     <>
-      <img src="/socialynx-light.png" alt="Sociola" className={`${className} dark:hidden`} />
-      <img src="/socialynx-dark.png" alt="" className={`${className} hidden dark:block`} />
+      <img src="/sociola-light.png" alt="Sociola" className={`${className} dark:hidden`} />
+      <img src="/sociola-dark.png" alt="" className={`${className} hidden dark:block`} />
     </>
   );
 }

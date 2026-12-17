@@ -428,9 +428,9 @@ describe("gateIdentityUserInfo", () => {
       }),
       {
         id: "User-1",
-        email: "user-1@viewer.socialynx.invalid",
+        email: "user-1@viewer.sociola.invalid",
         emailVerified: false,
-        name: "Socialynx user",
+        name: "Sociola user",
       },
     );
   });

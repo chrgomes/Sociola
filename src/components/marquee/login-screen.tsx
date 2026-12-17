@@ -18,7 +18,7 @@ function AuthShell({ title, children }: { title: string; children: ReactNode }) 
       <ThemeToggle className="absolute top-3 right-3" />
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <Link to="/" aria-label="Socialynx home" className="inline-flex rounded-lg">
+          <Link to="/" aria-label="Sociola home" className="inline-flex rounded-lg">
             <Logo className="h-12 w-auto md:h-16" />
           </Link>
           <h1 className="mt-5 font-display text-4xl leading-none">{title}</h1>
@@ -190,7 +190,7 @@ export function LoginScreen() {
         </Link>
       </div>
       <p className="mt-2 text-sm text-pretty text-muted">
-        Testing admin is {DEMO_EMAIL} / {DEMO_PASSWORD}. Super admin is super@socialynx.app / SocialynxAdmin1.
+        Testing admin is {DEMO_EMAIL} / {DEMO_PASSWORD}. Super admin is super@sociola.app / SociolaAdmin1.
       </p>
     </AuthShell>
   );

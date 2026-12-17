@@ -188,7 +188,7 @@ async function seedLogins(sql: Sql) {
     return userId;
   }
   await ensure("admin@marquee.app", "Admin", "MarqueeAdmin1");
-  const superId = await ensure("super@socialynx.app", "Super admin", "SocialynxAdmin1");
+  const superId = await ensure("super@sociola.app", "Super admin", "SociolaAdmin1");
   await sql`
     insert into platform_admins (user_id) values (${superId})
     on conflict (user_id) do nothing

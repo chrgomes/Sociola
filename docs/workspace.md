@@ -1,6 +1,6 @@
-# Socialynx workspace guide
+# Sociola workspace guide
 
-Socialynx is a desk for planning social work for more than one company. Each company is its own workspace. A person can belong to more than one workspace and switch with the menu at the top.
+Sociola is a desk for planning social work for more than one company. Each company is its own workspace. A person can belong to more than one workspace and switch with the menu at the top.
 
 This guide matches the app as it runs today. Where a network, email, or card charge is not connected, the page says so and the app does not pretend the action happened.
 
@@ -43,7 +43,7 @@ Roles:
 
 Address: `/app`
 
-The home of the signed-in workspace. It shows your role, time zone, and counts of drafts, posts in review, queued posts, sandbox records, and failed posts. Those counts are records stored in Socialynx. They are not numbers from Instagram, X, or any other network.
+The home of the signed-in workspace. It shows your role, time zone, and counts of drafts, posts in review, queued posts, sandbox records, and failed posts. Those counts are records stored in Sociola. They are not numbers from Instagram, X, or any other network.
 
 **Create post** opens the composer.
 
@@ -86,7 +86,7 @@ A log your team types in. Nothing is fetched from a network. A reply saved here 
 
 Address: `/app/analytics`
 
-Charts count posts stored in Socialynx. Reach, impressions, and follower growth stay empty until a connected network grants insights.
+Charts count posts stored in Sociola. Reach, impressions, and follower growth stay empty until a connected network grants insights.
 
 ### Campaigns
 
@@ -98,7 +98,7 @@ A name, dates, budget, and KPI you type in. Actuals are manual. They are not imp
 
 Address: `/app/listening`
 
-A keyword reminder. Socialynx does not scrape networks or store public posts.
+A keyword reminder. Sociola does not scrape networks or store public posts.
 
 ### Automations
 
