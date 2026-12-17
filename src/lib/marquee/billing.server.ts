@@ -272,7 +272,7 @@ export async function handleStripeWebhook(request: Request) {
     }
   }
   if (event.type === "invoice.paid") {
-    const metadata = (object.metadata ?? object.subscription_details && (object.subscription_details as { metadata?: { orgId?: string } }).metadata ?? {}) as { orgId?: string };
+    const metadata = (object.metadata ?? (object.subscription_details && (object.subscription_details as { metadata?: { orgId?: string } }).metadata) ?? {}) as { orgId?: string };
     const orgId = String(metadata.orgId ?? object.client_reference_id ?? "");
     await recordPayment(sql, { provider: "stripe", ref: String(object.id ?? ""), orgId, amountCents: Number(object.amount_paid ?? 0), currency: String(object.currency ?? "usd") });
   }
