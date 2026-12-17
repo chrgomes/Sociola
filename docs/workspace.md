@@ -9,7 +9,7 @@ This guide matches the app as it runs today. Where a network, email, or card cha
 | Page | Address | What it does |
 | --- | --- | --- |
 | Landing | `/` | Explains the product. The logo, **Create account**, and **Sign in** start from here. |
-| Sign in | `/login` | Email and password. The demo owner is filled in: `admin@marquee.app` / `MarqueeAdmin1`. |
+| Sign in | `/login` | Email and password. The demo owner is filled in: `admin@sociola.app` / `SociolaAdmin1`. |
 | Create account | `/signup` | Name, company, email, and password. A 6-digit code is required before the workspace opens. |
 | Forgot password | `/forgot-password` | Sends a 6-digit code, then asks for a new password. |
 | New password | `/reset-password` | Older reset links still land here. |
@@ -167,13 +167,13 @@ Address: `/app/settings`
 
 | Folder or file | What it is |
 | --- | --- |
-| `src/components/marquee/landing.tsx` | Landing page. |
-| `src/components/marquee/login-screen.tsx` | Sign in, create account, and password reset. |
-| `src/components/marquee/desk.tsx` | Most workspace screens. |
-| `src/components/marquee/compose.tsx` | The post composer. |
-| `src/components/marquee/shell.tsx` | The side menu and top bar. |
-| `src/lib/marquee/api.ts` | Server actions for the desk. |
-| `src/lib/marquee/networks.server.ts` | Network connect and send. |
+| `src/components/sociola/landing.tsx` | Landing page. |
+| `src/components/sociola/login-screen.tsx` | Sign in, create account, and password reset. |
+| `src/components/sociola/desk.tsx` | Most workspace screens. |
+| `src/components/sociola/compose.tsx` | The post composer. |
+| `src/components/sociola/shell.tsx` | The side menu and top bar. |
+| `src/lib/sociola/api.ts` | Server actions for the desk. |
+| `src/lib/sociola/networks.server.ts` | Network connect and send. |
 | `src/lib/auth/` | Sign in, codes, and sessions. |
 | `src/lib/error-component.tsx` | The 404 page. |
 | `migrations/` | Database tables. |

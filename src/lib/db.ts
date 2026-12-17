@@ -12,10 +12,10 @@ const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
 
 /**
- * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
- * sandbox), otherwise a local embedded **PGLite** (Postgres compiled to WASM) so
- * the app has a working database even with nothing configured — the live preview
- * included. Swap in Neon later by just setting `DATABASE_URL`; no code changes.
+ * Active backend: real Postgres when `DATABASE_URL` is set (deployed), otherwise
+ * a local embedded **PGLite** (Postgres compiled to WASM, in memory) so local
+ * development works with nothing configured. Set `DATABASE_URL` to switch; no
+ * code changes.
  */
 export const dbSource: DbSource = databaseUrl ? "neon" : "pglite";
 
@@ -187,7 +187,7 @@ async function seedLogins(sql: Sql) {
     `;
     return userId;
   }
-  await ensure("admin@marquee.app", "Admin", "MarqueeAdmin1");
+  await ensure("admin@sociola.app", "Admin", "SociolaAdmin1");
   const superId = await ensure("super@sociola.app", "Super admin", "SociolaAdmin1");
   await sql`
     insert into platform_admins (user_id) values (${superId})

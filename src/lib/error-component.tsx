@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useRouter } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
-import { ThemeToggle } from "@/components/marquee/theme";
-import { BackButton, Logo } from "@/components/marquee/ui";
+import { ThemeToggle } from "@/components/sociola/theme";
+import { BackButton, Logo } from "@/components/sociola/ui";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
 

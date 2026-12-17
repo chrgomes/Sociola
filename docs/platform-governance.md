@@ -1,6 +1,6 @@
 # Platform governance
 
-Server checks live in `scripts/platform-access.mjs` and `src/lib/marquee/api.ts`. Hiding a button is not authorization.
+Server checks live in `scripts/platform-access.mjs` and `src/lib/sociola/api.ts`. Hiding a button is not authorization.
 
 ## Roles
 

@@ -4,7 +4,7 @@ export const Route = createFileRoute("/api/networks/callback/$provider")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        const { finishConnect } = await import("@/lib/marquee/networks.server");
+        const { finishConnect } = await import("@/lib/sociola/networks.server");
         return finishConnect(request, params.provider);
       },
     },

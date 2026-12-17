@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { authEnabled, signOut } from "./client";
+import { signOut } from "./client";
 import { useCurrentUserState } from "./use-current-user";
 
 const IDLE_MS = 20 * 60 * 1000;
@@ -35,7 +35,7 @@ export function IdleSignOut() {
   const leaving = useRef(false);
 
   useEffect(() => {
-    if (!authEnabled || isPending || !user || user.isDevFallback) return;
+    if (isPending || !user) return;
 
     const leave = () => {
       if (leaving.current) return;
