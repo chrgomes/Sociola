@@ -120,7 +120,12 @@ async function supportFor(sql: Sql, userId: string, orgId: string) {
 const SUPER_EMAIL = "super@sociola.app";
 const SUPER_PASSWORD = "SociolaAdmin1";
 
-async function ensureLogin(sql: Sql, email: string, name: string, password: string) {
+/**
+ * Create a password login. `verified` is only for local demo seeds: a login
+ * made for someone else starts unverified, so its owner proves the address
+ * with an emailed code, which also drops the password chosen for them.
+ */
+async function ensureLogin(sql: Sql, email: string, name: string, password: string, verified = false) {
   const existing = await sql<{ id: string }>`select id from "user" where lower(email) = lower(${email})`;
   if (existing[0]) return existing[0].id;
   const { hashPassword } = await import("better-auth/crypto");
@@ -129,7 +134,7 @@ async function ensureLogin(sql: Sql, email: string, name: string, password: stri
   const hashed = await hashPassword(password);
   await sql`
     insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
-    values (${userId}, ${name}, ${email}, true, ${now}, ${now})
+    values (${userId}, ${name}, ${email}, ${verified}, ${now}, ${now})
   `;
   await sql`
     insert into "account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
@@ -148,8 +153,8 @@ function configuredPlatformAdmins() {
 
 async function ensurePlatformAdmin(sql: Sql, userId: string) {
   if (isLocalDev()) {
-    await ensureLogin(sql, "admin@sociola.app", "Admin", "SociolaAdmin1");
-    const superId = await ensureLogin(sql, SUPER_EMAIL, "Super admin", SUPER_PASSWORD);
+    await ensureLogin(sql, "admin@sociola.app", "Admin", "SociolaAdmin1", true);
+    const superId = await ensureLogin(sql, SUPER_EMAIL, "Super admin", SUPER_PASSWORD, true);
     await sql`
       insert into platform_admins (user_id) values (${superId})
       on conflict (user_id) do nothing
@@ -525,6 +530,20 @@ async function sweep(sql: Sql, orgId: string, userId: string) {
     const work = variants.length ? variants : [{ provider: "none", caption: "", account_id: null }];
     for (const variant of work) {
       const key = `${post.id}:${variant.provider}:${stamp}`;
+      // A retry or a new time makes a new key, so first look at earlier runs
+      // for this network: never send again where one was accepted, or where
+      // one is unconfirmed or still in flight (a person decides those).
+      const earlier = await sql<{ state: string }>`
+        select state from publish_jobs
+        where org_id = ${orgId} and post_id = ${post.id} and provider = ${variant.provider}
+          and idempotency_key <> ${key} and state in ('sent', 'ambiguous', 'locked')
+        order by case state when 'sent' then 0 else 1 end
+        limit 1
+      `;
+      if (earlier[0]) {
+        outcomes.push(earlier[0].state === "sent" ? "sent" : "ambiguous");
+        continue;
+      }
       await sql`
         insert into publish_jobs (id, org_id, post_id, provider, idempotency_key, state)
         values (${id()}, ${orgId}, ${post.id}, ${variant.provider}, ${key}, 'queued')
@@ -1429,9 +1448,12 @@ export const recoverPublishJob = createServerFn({ method: "POST" })
     if (job.state !== "failed" && job.state !== "dead" && job.state !== "ambiguous") {
       return { ok: false, error: "That job does not need a retry." };
     }
+    // The next sweep sends under a new key. Retire this job so it neither
+    // lingers as queued nor (when it was unconfirmed) blocks the resend. Other
+    // networks of the post that were accepted are skipped by the sweep.
     await sql`
       update publish_jobs
-      set state = 'queued', attempts = 0, lock_token = null, detail = 'Queued again by an owner or manager.', updated_at = now()
+      set state = 'retried', lock_token = null, detail = 'Sent again by an owner or manager.', updated_at = now()
       where id = ${job.id}
     `;
     await sql`
@@ -2005,11 +2027,10 @@ export const deleteReply = createServerFn({ method: "POST" })
   });
 
 export const inviteMember = createServerFn({ method: "POST" })
-  .validator((input: { orgId?: string; email?: string; role?: string; password?: string }) => ({
+  .validator((input: { orgId?: string; email?: string; role?: string }) => ({
     orgId: clip(input?.orgId, 80),
     email: clip(input?.email, 180).toLowerCase(),
     role: clip(input?.role, 20),
-    password: typeof input?.password === "string" ? input.password.slice(0, 200) : "",
   }))
   .middleware([authMiddleware])
   .handler(async ({ context, data }): Promise<Result> => {
@@ -2024,45 +2045,33 @@ export const inviteMember = createServerFn({ method: "POST" })
       select id from memberships where org_id = ${access.org.id} and lower(email) = ${data.email}
     `;
     if (existing[0]) return { ok: false, error: "That email is already on the workspace." };
-    const users = await sql<{ id: string }>`select id from "user" where lower(email) = ${data.email}`;
-    let userId = users[0]?.id ?? "";
-    let warning = "";
-    if (userId) {
-      warning = "That email already has a password. They sign in with it. This did not change it.";
-    } else {
-      const weak = passwordProblem(data.password);
-      if (weak) return { ok: false, error: weak };
-      const name = data.email.split("@")[0]?.slice(0, 80) || "Member";
-      userId = await ensureLogin(sql, data.email, name, data.password);
-      await sql`
-        insert into login_requirements (user_id, must_change_password)
-        values (${userId}, true)
-        on conflict (user_id) do update set must_change_password = true
-      `;
-      try {
-        const { appOrigin } = await import("@/lib/sociola/networks.server");
-        const { getRequest } = await import("@tanstack/react-start/server");
-        const { sendAccessMail } = await import("@/lib/auth/mail.server");
-        const sent = await sendAccessMail({
-          to: data.email,
-          workspace: access.org.name,
-          role: data.role,
-          password: data.password,
-          signInUrl: `${appOrigin(getRequest())}/login`,
-        });
-        if (!sent.sent) warning = sent.error;
-      } catch (error) {
-        warning = error instanceof Error ? error.message : "The account was created, but the email could not be sent.";
-      }
-    }
+    // The invite waits until someone proves this address with an emailed code
+    // (see `ensureWorkspace`). No account or password is made for them here:
+    // an account created by the inviter would let the inviter sign in as them.
     const memberId = id();
     await sql`
       insert into memberships (id, org_id, user_id, email, role, status)
-      values (${memberId}, ${access.org.id}, ${userId}, ${data.email}, ${data.role}, 'active')
+      values (${memberId}, ${access.org.id}, null, ${data.email}, ${data.role}, 'invited')
     `;
-    const named = await sql<{ name: string }>`select name from "user" where id = ${userId}`;
-    await notifyJoined(sql, access.org.id, { email: data.email, name: named[0]?.name || data.email, role: data.role });
-    await audit(sql, access.org.id, context.userId, "member.added", "membership", memberId, `${data.email} as ${data.role}. They sign in with their own password.`);
+    let warning = "";
+    try {
+      const { appOrigin } = await import("@/lib/sociola/networks.server");
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const { sendInviteMail } = await import("@/lib/auth/mail.server");
+      const inviter = await caller(sql, context.userId);
+      const sent = await sendInviteMail({
+        to: data.email,
+        workspace: access.org.name,
+        role: data.role,
+        inviter: inviter.name || inviter.email || "A teammate",
+        signUpUrl: `${appOrigin(getRequest())}/signup`,
+        signInUrl: `${appOrigin(getRequest())}/login`,
+      });
+      if (!sent.sent) warning = `The invite is saved, but the email was not sent: ${sent.error}`;
+    } catch (error) {
+      warning = `The invite is saved, but the email was not sent: ${error instanceof Error ? error.message : "unknown error"}`;
+    }
+    await audit(sql, access.org.id, context.userId, "member.invited", "membership", memberId, `${data.email} invited as ${data.role}.`);
     return warning ? { ok: true, id: memberId, warnings: [warning] } : { ok: true, id: memberId };
   });
 

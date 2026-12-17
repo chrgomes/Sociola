@@ -32,4 +32,5 @@ Organization roles (owner, admin, manager, editor, approver, analyst) still appl
 - Dual approval from a second person. Granting super admin is limited to an existing super admin, audited, and cannot be self-assigned.
 - Alerts to an outside incident system.
 - A local development server creates `super@sociola.app` so the console can be opened. A deployed app never creates it, and on start-up it removes the password, sessions, and platform role from that login and from the older seeded demo logins.
+- A login added from the platform console starts unconfirmed. Its owner confirms the email with a code the first time they sign in, and chooses their own password then.
 - To make a real platform admin on a deployed app, list their email in `PLATFORM_ADMIN_EMAILS` (comma-separated). The person becomes a super admin the next time they open the app, once their email is confirmed.
