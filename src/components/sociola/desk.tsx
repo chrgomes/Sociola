@@ -100,13 +100,19 @@ function useSaver() {
 }
 
 export function DashboardScreen() {
-  const { boot, reload } = useWorkspace();
+  const { boot } = useWorkspace();
   const navigate = useNavigate();
-  const { busy, go } = useSaver();
+  const toConsole = boot.platformRole === "super";
   useEffect(() => {
-    if (boot.platformRole === "super") void navigate({ to: "/app/platform", replace: true });
-  }, [boot.platformRole, navigate]);
-  if (boot.platformRole === "super") return null;
+    if (toConsole) void navigate({ to: "/app/platform", replace: true });
+  }, [toConsole, navigate]);
+  // Hooks below must run on every render, so the dashboard is its own component.
+  return toConsole ? null : <Dashboard />;
+}
+
+function Dashboard() {
+  const { boot, reload } = useWorkspace();
+  const { busy, go } = useSaver();
   const [brand, setBrand] = useState("");
   const [network, setNetwork] = useState("");
   const [status, setStatus] = useState("");

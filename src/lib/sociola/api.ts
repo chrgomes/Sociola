@@ -1057,6 +1057,29 @@ async function reviewSaved(
   return { errors, warnings };
 }
 
+/** The saved network variants of a post, in the shape `reviewSaved` checks. */
+async function savedVariants(sql: Sql, orgId: string, postId: string): Promise<VariantIn[]> {
+  const rows = await sql<{ provider: string; account_id: string | null; caption: string; title: string; alt_text: string; media_ids: string }>`
+    select provider, account_id, caption, title, alt_text, media_ids from post_variants where post_id = ${postId} and org_id = ${orgId}
+  `;
+  return rows.map((row) => ({
+    provider: row.provider,
+    accountId: row.account_id || null,
+    caption: row.caption ?? "",
+    title: row.title ?? "",
+    altText: row.alt_text ?? "",
+    mediaIds: (row.media_ids ?? "").split(",").filter(Boolean),
+  }));
+}
+
+/** Why a saved post cannot be queued as it stands, or `null`. Same checks as `savePost`. */
+async function queueProblem(sql: Sql, orgId: string, postId: string): Promise<string | null> {
+  const variants = await savedVariants(sql, orgId, postId);
+  if (variants.length === 0) return "Choose at least one network.";
+  const review = await reviewSaved(sql, orgId, variants, true);
+  return review.errors[0] ?? null;
+}
+
 export const savePost = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const row = rec(input);
@@ -1337,7 +1360,7 @@ export const reschedulePost = createServerFn({ method: "POST" })
   .handler(async ({ context, data }): Promise<Result> => {
     const sql = await getSql();
     const access = await gate(sql, context.userId, data.orgId, "schedule");
-    let scheduledIso = "";
+    let scheduledIso: string;
     try {
       scheduledIso = zonedLocalToIso(data.scheduledAt, access.org.timezone);
     } catch (error) {
@@ -1350,6 +1373,17 @@ export const reschedulePost = createServerFn({ method: "POST" })
     }
     if (access.org.requireApproval && access.role !== "owner" && access.role !== "admin" && !["approved", "scheduled", "failed"].includes(rows[0].status)) {
       return { ok: false, error: "Approval is required before this can be queued." };
+    }
+    const problem = await queueProblem(sql, access.org.id, data.postId);
+    if (problem) return { ok: false, error: problem };
+    // Moving a post that is already queued (or failed) does not use the plan's
+    // queue allowance again; queuing a draft does, as in `savePost`.
+    if (rows[0].status !== "scheduled" && rows[0].status !== "failed") {
+      const plan = planById(access.org.plan);
+      if ((await usageAmount(sql, access.org.id, "posts")) >= plan.postsPerMonth) {
+        return { ok: false, error: `Queued posts limit reached (${plan.postsPerMonth} on this plan).` };
+      }
+      await bump(sql, access.org.id, "posts");
     }
     await sql`
       update posts set status = 'scheduled', scheduled_at = ${scheduledIso}, updated_at = now(), updated_by = ${context.userId}
@@ -1539,6 +1573,7 @@ export const bulkSchedule = createServerFn({ method: "POST" })
     }
     const slots = suggestSlots(startIso, access.org.timezone, data.postIds.length);
     let slot = 0;
+    let limited = false;
     const skipped: string[] = [];
     for (const postId of data.postIds) {
       const posts = await sql<{ status: string }>`select status from posts where id = ${postId} and org_id = ${access.org.id}`;
@@ -1550,21 +1585,30 @@ export const bulkSchedule = createServerFn({ method: "POST" })
         skipped.push(postId);
         continue;
       }
+      if (await queueProblem(sql, access.org.id, postId)) {
+        skipped.push(postId);
+        continue;
+      }
       const when = slots[slot];
       if (!when) break;
-      slot += 1;
-      const plan = planById(access.org.plan);
-      if ((await usageAmount(sql, access.org.id, "posts")) >= plan.postsPerMonth) {
-        return { ok: false, error: "Queued posts limit reached." };
+      const counts = posts[0].status !== "failed"; // a failed post already used its allowance
+      if (counts && (await usageAmount(sql, access.org.id, "posts")) >= planById(access.org.plan).postsPerMonth) {
+        limited = true;
+        break;
       }
+      slot += 1;
       await sql`
         update posts set status = 'scheduled', scheduled_at = ${when}, updated_at = now(), updated_by = ${context.userId}
         where id = ${postId} and org_id = ${access.org.id}
       `;
-      await bump(sql, access.org.id, "posts");
+      if (counts) await bump(sql, access.org.id, "posts");
     }
     await audit(sql, access.org.id, context.userId, "post.bulk_scheduled", "post", "", `Queued ${slot}`);
-    return { ok: true, warnings: skipped.length ? [`${skipped.length} post${skipped.length === 1 ? "" : "s"} skipped.`] : [] };
+    const warnings: string[] = [];
+    if (skipped.length) warnings.push(`${skipped.length} post${skipped.length === 1 ? " was" : "s were"} skipped: not ready to queue, approval needed, or a network check failed.`);
+    if (limited) warnings.push(`Queued posts limit reached after ${slot}. The rest were not queued.`);
+    if (slot === 0 && warnings.length) return { ok: false, error: warnings.join(" ") };
+    return { ok: true, warnings };
   });
 
 const IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
