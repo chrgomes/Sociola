@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import {
   CalendarDays,
@@ -95,11 +95,11 @@ const previews = [
   },
 ];
 
-function DeskPreview() {
-  const [order, setOrder] = useState(previews);
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
+// Shuffled once per page load in the browser. The server (and hydration) use
+// the fixed order, so the markup matches; React then switches to the shuffle.
+let shuffled: typeof previews | null = null;
+function shuffledPreviews() {
+  if (!shuffled) {
     const list = [...previews];
     for (let i = list.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -107,8 +107,16 @@ function DeskPreview() {
       list[i] = list[j];
       list[j] = current;
     }
-    setOrder(list);
-  }, []);
+    shuffled = list;
+  }
+  return shuffled;
+}
+const fixedPreviews = () => previews;
+const noSubscription = () => () => {};
+
+function DeskPreview() {
+  const order = useSyncExternalStore(noSubscription, shuffledPreviews, fixedPreviews);
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

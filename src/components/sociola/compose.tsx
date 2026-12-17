@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -39,12 +39,14 @@ export function ComposeScreen({ postId }: { postId: string }) {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const variantKey = boot.variants
-    .filter((item) => item.postId === post?.id)
-    .map((item) => `${item.id}:${item.caption}`)
-    .join("|");
-  useEffect(() => {
-    if (!post) return;
+  const savedVariants = boot.variants.filter((item) => item.postId === post?.id);
+  // Load the saved post into the form when it opens or its saved data changes.
+  // Done while rendering (React's pattern for state that follows props), so a
+  // reload that returns the same data leaves unsaved edits alone.
+  const savedKey = post ? JSON.stringify([post.id, post.updatedAt, savedVariants]) : "";
+  const [loadedKey, setLoadedKey] = useState("");
+  if (post && loadedKey !== savedKey) {
+    setLoadedKey(savedKey);
     setBrandId(post.brandId ?? "");
     setCampaignId(post.campaignId ?? "");
     setMaster(post.masterCaption);
@@ -52,7 +54,7 @@ export function ComposeScreen({ postId }: { postId: string }) {
     setTags(post.tags);
     const next: Record<string, { caption: string; title: string; alt: string; accountId: string; mediaIds: string[] }> = {};
     const names: string[] = [];
-    for (const variant of boot.variants.filter((item) => item.postId === post.id)) {
+    for (const variant of savedVariants) {
       names.push(variant.provider);
       next[variant.provider] = {
         caption: variant.caption,
@@ -64,7 +66,7 @@ export function ComposeScreen({ postId }: { postId: string }) {
     }
     setProviders(names);
     setDrafts(next);
-  }, [post, variantKey, boot.variants]);
+  }
   const extras = useQuery({
     queryKey: ["post", boot.org.id, postId],
     enabled: Boolean(postId),

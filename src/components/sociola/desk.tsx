@@ -99,6 +99,20 @@ function useSaver() {
   return { busy, reload, go };
 }
 
+/** The page's query string; empty on the server. Workspace screens render only in the browser. */
+function searchParams() {
+  return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+}
+
+/** A "1" flag kept in localStorage; false on the server or when storage is blocked. */
+function storedFlag(key: string) {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function DashboardScreen() {
   const { boot } = useWorkspace();
   const navigate = useNavigate();
@@ -132,16 +146,10 @@ function Dashboard() {
     [boot.members.length > 1, "Invite another person, if you work with a team"],
   ] as const;
   const setupDone = setup.filter(([done]) => done).length;
-  const [setupClosed, setSetupClosed] = useState(false);
-  useEffect(() => {
-    try {
-      setSetupClosed(localStorage.getItem(`setup-closed:${boot.org.id}`) === "1");
-    } catch {
-      setSetupClosed(false);
-    }
-  }, [boot.org.id]);
+  const [closedNow, setClosedNow] = useState<string[]>([]);
+  const setupClosed = closedNow.includes(boot.org.id) || storedFlag(`setup-closed:${boot.org.id}`);
   function closeSetup() {
-    setSetupClosed(true);
+    setClosedNow((current) => [...current, boot.org.id]);
     try {
       localStorage.setItem(`setup-closed:${boot.org.id}`, "1");
     } catch {
@@ -865,16 +873,16 @@ export function AccountsScreen() {
   const [brandName, setBrandName] = useState("");
   const [keys, setKeys] = useState<Record<string, boolean>>({});
   const [jobs, setJobs] = useState<Awaited<ReturnType<typeof listPublishJobs>>>([]);
-  const [notice, setNotice] = useState("");
+  // The connect callback reports back in the address (?connected= or ?error=).
+  const [notice] = useState(() => {
+    const params = searchParams();
+    const connected = params.get("connected");
+    return params.get("error") || (connected ? `${providerById(connected)?.label ?? connected} is connected.` : "");
+  });
   function loadJobs() {
     void listPublishJobs({ data: { orgId: boot.org.id } }).then(setJobs).catch(() => setJobs([]));
   }
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const connected = params.get("connected");
-    const error = params.get("error");
-    if (connected) setNotice(`${providerById(connected)?.label ?? connected} is connected.`);
-    if (error) setNotice(error);
     void networkKeyStatus().then(setKeys).catch(() => setKeys({}));
     loadJobs();
   }, [boot.org.id]);
@@ -1076,14 +1084,15 @@ export function TeamScreen() {
 
 export function BillingScreen() {
   const { boot, reload } = useWorkspace();
-  const [notice, setNotice] = useState("");
+  // Checkout sends the visitor back with ?billing=return or ?billing=cancel.
+  const [notice] = useState(() => {
+    const flag = searchParams().get("billing");
+    if (flag === "return") return "Returned from checkout. The plan changes only after the provider confirms payment.";
+    if (flag === "cancel") return "Checkout was canceled. The plan was not changed.";
+    return "";
+  });
   const state = useQuery({ queryKey: ["billing", boot.org.id], queryFn: () => billingState({ data: { orgId: boot.org.id } }) });
   const paid = state.data?.status === "active";
-  useEffect(() => {
-    const flag = new URLSearchParams(window.location.search).get("billing");
-    if (flag === "return") setNotice("Returned from checkout. The plan changes only after the provider confirms payment.");
-    if (flag === "cancel") setNotice("Checkout was canceled. The plan was not changed.");
-  }, []);
   async function pay(plan: string, provider: "stripe" | "paypal") {
     const result = await startBillingCheckout({ data: { orgId: boot.org.id, plan, provider } });
     if (!result.ok) {
