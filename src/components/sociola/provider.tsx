@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -20,20 +20,29 @@ function Skeleton() {
   );
 }
 
+const ORG_KEY = "sociola-org";
+
+function storedOrg(): string | null {
+  try {
+    return typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+const noSubscription = () => () => {};
+/** False on the server and while hydrating, true after. */
+function useHydrated() {
+  return useSyncExternalStore(noSubscription, () => true, () => false);
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { user, isPending } = useCurrentUserState();
   const client = useQueryClient();
-  const [orgId, setOrgId] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      setOrgId(localStorage.getItem("sociola-org"));
-    } catch {
-      setOrgId(null);
-    }
-    setReady(true);
-  }, []);
+  // The stored workspace is only read in the browser. Nothing here renders
+  // until hydration is done (`ready`), so server and client markup match.
+  const [orgId, setOrgId] = useState<string | null>(storedOrg);
+  const ready = useHydrated();
 
   const query = useQuery({
     queryKey: ["boot", orgId],
@@ -56,15 +65,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     void loadSample({ data: { orgId: data.org.id } }).then(() => client.invalidateQueries());
   }, [query.data, client]);
 
+  // The server may open a different workspace than the stored one (for
+  // example after access was removed). Follow it, and remember it.
+  const openedOrg = query.data?.org.id;
+  if (openedOrg && orgId && orgId !== openedOrg) setOrgId(openedOrg);
   useEffect(() => {
-    if (!query.data) return;
+    if (!openedOrg) return;
     try {
-      localStorage.setItem("sociola-org", query.data.org.id);
+      localStorage.setItem(ORG_KEY, openedOrg);
     } catch {
       /* ignore */
     }
-    if (orgId && orgId !== query.data.org.id) setOrgId(query.data.org.id);
-  }, [query.data, orgId]);
+  }, [openedOrg]);
 
   useEffect(() => {
     if (password.data?.mustChange) window.location.assign("/first-password");
@@ -94,8 +106,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }
   function chooseOrg(next: string | null) {
     try {
-      if (next) localStorage.setItem("sociola-org", next);
-      else localStorage.removeItem("sociola-org");
+      if (next) localStorage.setItem(ORG_KEY, next);
+      else localStorage.removeItem(ORG_KEY);
     } catch {
       /* ignore */
     }

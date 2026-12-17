@@ -150,7 +150,12 @@ function NoticeCard() {
 function IncidentRow({ item, onDone }: { item: { id: string; title: string; severity: string; status: string; ownerName: string; detail: string }; onDone: () => Promise<void> }) {
   const [status, setStatus] = useState(item.status);
   const [note, setNote] = useState("");
-  useEffect(() => setStatus(item.status), [item.status]);
+  // When the saved status changes (after a reload), show it.
+  const [savedStatus, setSavedStatus] = useState(item.status);
+  if (savedStatus !== item.status) {
+    setSavedStatus(item.status);
+    setStatus(item.status);
+  }
   return (
     <Card className="grid gap-3">
       <h2 className="font-medium">{item.title}</h2>
@@ -513,16 +518,14 @@ function RequestRow({ request, onDone }: { request: { id: string; org_id: string
 export function BillingDesk() {
   const client = useQueryClient();
   const query = useRows("platform-billing", () => listBillingNotes());
-  const [orgId, setOrgId] = useState("");
+  const [chosenOrg, setOrgId] = useState("");
   const [plan, setPlan] = useState("studio");
   const [credit, setCredit] = useState("0");
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const data = query.data;
-  useEffect(() => {
-    if (!orgId && data?.organizations[0]) setOrgId(data.organizations[0].id);
-  }, [data, orgId]);
+  const orgId = chosenOrg || data?.organizations[0]?.id || "";
   async function reload() {
     await client.invalidateQueries({ queryKey: ["platform-billing"] });
   }
