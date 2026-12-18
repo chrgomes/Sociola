@@ -2,7 +2,8 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth/provider";
-import { ThemeFollow, useDark } from "@/components/sociola/theme";
+import { ThemeFollow } from "@/components/sociola/theme";
+import { useDark } from "@/lib/theme";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Sociola";

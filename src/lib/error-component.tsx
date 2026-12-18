@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useRouter } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
@@ -43,15 +43,17 @@ export function NotFoundComponent() {
     if (window.history.length > 1) router.history.back();
     else void router.navigate({ to: "/" });
   }
+  // The countdown calls the latest `leave` without restarting when it changes.
+  const leaveWhenDue = useEffectEvent(leave);
 
   useEffect(() => {
     if (seconds <= 0) {
-      leave();
+      leaveWhenDue();
       return;
     }
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [seconds, router]);
+  }, [seconds]);
 
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-paper px-5 text-ink">

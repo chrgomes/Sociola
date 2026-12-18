@@ -12,10 +12,13 @@ import {
 } from "@/lib/sociola/api";
 
 export function PlatformScreen() {
-  const { boot, reload } = useWorkspace();
+  const { boot } = useWorkspace();
   const [home, setHome] = useState<PlatformHome | null>(null);
   const [error, setError] = useState("");
-  const [reason, setReason] = useState("");
+  // Each action records its own reason in the platform audit log.
+  const [roleReason, setRoleReason] = useState("");
+  const [suspendReason, setSuspendReason] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
   const [roleFor, setRoleFor] = useState("");
   const [nextRole, setNextRole] = useState("support");
   const [pause, setPause] = useState("");
@@ -123,13 +126,15 @@ export function PlatformScreen() {
               {["none", "support", "operations", "security", "billing", "integration", "super"].map((role) => <option key={role} value={role}>{role}</option>)}
             </select>
           </Field>
-          <Button onClick={() => void run(() => setPlatformRole({ data: { userId: roleFor, role: nextRole, reason } }), async () => { load(); })}>Save role</Button>
+          <Field label="Reason"><input className={controlClass} value={roleReason} onChange={(event) => setRoleReason(event.target.value)} placeholder="At least 8 characters, kept in the audit log" /></Field>
+          <Button onClick={() => void run(() => setPlatformRole({ data: { userId: roleFor, role: nextRole, reason: roleReason } }), async () => { load(); setRoleReason(""); })}>Save role</Button>
         </Card>
       ) : null}
       {can("users.write") ? (
         <Card className="grid gap-3">
           <h2 className="font-medium">Account access</h2>
           <p className="text-sm text-muted">Suspension signs the person out and blocks the desk. It does not delete their work. The last super admin cannot be suspended. The list is the first 80 logins by email.</p>
+          <Field label="Reason"><input className={controlClass} value={suspendReason} onChange={(event) => setSuspendReason(event.target.value)} placeholder="At least 8 characters, kept in the audit log" /></Field>
           <Field label="Search"><input className={controlClass} value={lookup} onChange={(event) => setLookup(event.target.value)} placeholder="Email, name, or id" /></Field>
           <ul className="grid gap-2 text-sm">
             {home.users.filter((user) => `${user.email} ${user.name} ${user.id}`.toLowerCase().includes(lookup.trim().toLowerCase())).map((user) => (
@@ -137,7 +142,7 @@ export function PlatformScreen() {
                 <span>{user.email} · {user.platformRole ?? "member"} · {user.workspaces} workspace{user.workspaces === 1 ? "" : "s"} · {user.suspended ? "Suspended" : "Active"}</span>
                 <Button
                   variant={user.suspended ? "quiet" : "danger"}
-                  onClick={() => void run(() => setLoginSuspended({ data: { userId: user.id, suspended: !user.suspended, reason } }), async () => { load(); })}
+                  onClick={() => void run(() => setLoginSuspended({ data: { userId: user.id, suspended: !user.suspended, reason: suspendReason } }), async () => { load(); setSuspendReason(""); })}
                 >{user.suspended ? "Reactivate" : "Suspend"}</Button>
               </li>
             ))}
@@ -154,7 +159,8 @@ export function PlatformScreen() {
             </select>
           </Field>
           <Field label="Type the email"><input className={controlClass} value={deleteEmail} onChange={(event) => setDeleteEmail(event.target.value)} /></Field>
-          <Button variant="danger" onClick={() => void run(() => deleteLogin({ data: { userId: deleteId, reason, confirmEmail: deleteEmail } }), async () => { load(); })}>Delete login</Button>
+          <Field label="Reason"><input className={controlClass} value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="At least 8 characters, kept in the audit log" /></Field>
+          <Button variant="danger" onClick={() => void run(() => deleteLogin({ data: { userId: deleteId, reason: deleteReason, confirmEmail: deleteEmail } }), async () => { load(); setDeleteReason(""); })}>Delete login</Button>
         </Card>
       ) : null}
       <Card className="grid gap-2">

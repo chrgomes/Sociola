@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -15,7 +15,6 @@ import {
   addThreadMessage,
   bulkSchedule,
   connectAccount,
-  createLogin,
   createOrg,
   decideApproval,
   deleteAutomation,
@@ -23,9 +22,7 @@ import {
   deleteCampaign,
   deleteListening,
   deleteMedia,
-  deleteNetworkAccount,
   deleteOrg,
-  deleteLogin,
   deleteReply,
   deleteTemplate,
   disconnectAccount,
@@ -35,8 +32,6 @@ import {
   draftWeek,
   inviteMember,
   listMedia,
-  listLogins,
-  listNetworkAccounts,
   listPublishJobs,
   loadSample,
   purgeSample,
@@ -879,13 +874,14 @@ export function AccountsScreen() {
     const connected = params.get("connected");
     return params.get("error") || (connected ? `${providerById(connected)?.label ?? connected} is connected.` : "");
   });
-  function loadJobs() {
-    void listPublishJobs({ data: { orgId: boot.org.id } }).then(setJobs).catch(() => setJobs([]));
-  }
+  const orgId = boot.org.id;
+  const loadJobs = useCallback(() => {
+    void listPublishJobs({ data: { orgId } }).then(setJobs).catch(() => setJobs([]));
+  }, [orgId]);
   useEffect(() => {
     void networkKeyStatus().then(setKeys).catch(() => setKeys({}));
     loadJobs();
-  }, [boot.org.id]);
+  }, [loadJobs]);
   return (
     <div className="grid gap-4">
       <PageHeader kicker="Accounts" title="Networks" lede="Connect uses each network's own permission screen. The button stays off until that network's client id and secret are set on the server." />

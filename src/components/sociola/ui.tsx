@@ -25,7 +25,7 @@ export function BackButton({ className = "" }: { className?: string }) {
   );
 }
 
-export function cn(...values: ClassValue[]) {
+function cn(...values: ClassValue[]) {
   return twMerge(clsx(values));
 }
 

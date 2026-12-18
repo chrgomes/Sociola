@@ -5,7 +5,7 @@ import { useCurrentUserState } from "./use-current-user";
 const IDLE_MS = 20 * 60 * 1000;
 const STAMP_KEY = "sociola-last-active";
 
-export function clearIdleStamp() {
+function clearIdleStamp() {
   try {
     sessionStorage.removeItem(STAMP_KEY);
   } catch {

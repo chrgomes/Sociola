@@ -29,15 +29,6 @@ function AuthShell({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-function Pending() {
-  return (
-    <main className="relative grid min-h-dvh place-items-center bg-paper">
-      <ThemeToggle className="absolute top-3 right-3" />
-      <div className="h-9 w-36 animate-pulse rounded-lg bg-chip" />
-    </main>
-  );
-}
-
 /** Thrown when the password was right but the email has not been confirmed yet. */
 class EmailNotVerified extends Error {}
 
