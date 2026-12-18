@@ -10,7 +10,7 @@ Every mutation loads the caller's membership for the workspace id and checks a r
 
 ## Plans
 
-Trial, Studio, and Agency limits live in `src/lib/sociola/domain.ts`. Billing changes entitlements only. No card is charged.
+Trial, Influencer, Studio, and Agency limits live in `src/lib/sociola/domain.ts`. Billing changes entitlements only. No card is charged.
 
 ## Networks
 

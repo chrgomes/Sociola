@@ -24,7 +24,7 @@ The account is created only once the 6-digit code proves the email, and the pass
 - **Workspace.** One company. The name and time zone are in Settings.
 - **Brand.** A voice inside the workspace. Posts and accounts can be tied to a brand.
 - **Role.** What the signed-in person is allowed to do in that workspace.
-- **Plan.** Trial, Studio, or Agency. The plan sets limits. It does not charge a card.
+- **Plan.** Trial, Influencer, Studio, or Agency. The plan sets limits. It does not charge a card.
 
 Roles:
 
@@ -138,9 +138,10 @@ Invite a person by email and role. They get an invite email, and they join once 
 
 Address: `/app/billing`
 
-Switch Trial, Studio, or Agency. This changes the limits in the workspace. No card is charged, because a payment service is not connected.
+Switch Trial, Influencer, Studio, or Agency. This changes the limits in the workspace. No card is charged, because a payment service is not connected.
 
 Trial: 2 brands, 4 accounts, 30 posts a month, 3 members.
+Influencer: 3 brands, 8 accounts, 100 posts a month, 1 member. For one person running their own brands.
 Studio: 8 brands, 20 accounts, 300 posts a month, 12 members.
 Agency: 30 brands, 80 accounts, 2,000 posts a month, 50 members.
 

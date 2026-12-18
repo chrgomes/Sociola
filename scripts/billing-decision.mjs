@@ -6,8 +6,8 @@
  * @returns {{ ok: true } | { ok: false, error: string }}
  */
 export function checkoutDecision(input) {
-  if (input.plan !== "studio" && input.plan !== "agency") {
-    return { ok: false, error: "Choose Studio or Agency. Trial is not charged." };
+  if (input.plan !== "influencer" && input.plan !== "studio" && input.plan !== "agency") {
+    return { ok: false, error: "Choose Influencer, Studio, or Agency. Trial is not charged." };
   }
   if (input.provider !== "stripe" && input.provider !== "paypal") {
     return { ok: false, error: "Choose Stripe or PayPal." };

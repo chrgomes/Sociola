@@ -1,4 +1,5 @@
 import { getSql, type Sql } from "@/lib/db";
+import { isPlanId } from "@/lib/sociola/domain";
 import { checkoutDecision } from "../../../scripts/billing-decision.mjs";
 
 type Result = { ok: true; url?: string } | { ok: false; error: string };
@@ -35,18 +36,20 @@ function paypalReady() {
   return Boolean(env("PAYPAL_CLIENT_ID") && env("PAYPAL_CLIENT_SECRET") && env("PAYPAL_PLAN_STUDIO") && env("PAYPAL_PLAN_AGENCY"));
 }
 
+/** Paid plans and the settings that hold their Stripe price and PayPal plan ids. */
+const PAID_PLANS = ["influencer", "studio", "agency"] as const;
+
 function priceFor(plan: string) {
-  return plan === "agency" ? env("STRIPE_PRICE_AGENCY") : env("STRIPE_PRICE_STUDIO");
+  return env(`STRIPE_PRICE_${plan.toUpperCase()}`);
 }
 
 function paypalPlanFor(plan: string) {
-  return plan === "agency" ? env("PAYPAL_PLAN_AGENCY") : env("PAYPAL_PLAN_STUDIO");
+  return env(`PAYPAL_PLAN_${plan.toUpperCase()}`);
 }
 
 function planFromStripePrice(price: string) {
-  if (price && price === env("STRIPE_PRICE_STUDIO")) return "studio";
-  if (price && price === env("STRIPE_PRICE_AGENCY")) return "agency";
-  return "";
+  if (!price) return "";
+  return PAID_PLANS.find((plan) => priceFor(plan) === price) ?? "";
 }
 
 async function note(sql: Sql, orgId: string, action: string, detail: string) {
@@ -66,7 +69,7 @@ async function saveBilling(sql: Sql, orgId: string, provider: string, status: st
     await note(sql, orgId, "billing.ignored", "PayPal event ignored because Stripe is active.");
     return;
   }
-  const nextPlan = plan === "studio" || plan === "agency" || plan === "trial" ? plan : "";
+  const nextPlan = isPlanId(plan) ? plan : "";
   if (nextPlan) {
     await sql`
       update organizations
@@ -120,6 +123,7 @@ export async function beginCheckout(userId: string, orgId: string, plan: string,
   const back = `${origin()}/app/billing`;
   if (provider === "stripe") {
     if (!stripeReady()) return { ok: false, error: "Stripe is not configured. Set STRIPE_SECRET_KEY, STRIPE_PRICE_STUDIO, and STRIPE_PRICE_AGENCY." };
+    if (!priceFor(plan)) return { ok: false, error: `Stripe has no price for this plan. Set STRIPE_PRICE_${plan.toUpperCase()}.` };
     const body = new URLSearchParams();
     body.set("mode", "subscription");
     body.set("success_url", `${back}?billing=return`);
@@ -141,6 +145,7 @@ export async function beginCheckout(userId: string, orgId: string, plan: string,
     return { ok: true, url: json.url };
   }
   if (!paypalReady()) return { ok: false, error: "PayPal is not configured. Set PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_PLAN_STUDIO, and PAYPAL_PLAN_AGENCY." };
+  if (!paypalPlanFor(plan)) return { ok: false, error: `PayPal has no plan for this tier. Set PAYPAL_PLAN_${plan.toUpperCase()}.` };
   const token = await paypalToken();
   const response = await fetch(`${paypalBase()}/v1/billing/subscriptions`, {
     method: "POST",
