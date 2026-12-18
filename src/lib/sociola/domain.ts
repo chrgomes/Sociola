@@ -57,7 +57,13 @@ export function can(role: string, permission: Permission, grants: AccessGrant[] 
   return accessFor(role, grants).includes(permission);
 }
 
-export type PlanId = "trial" | "studio" | "agency";
+/** Plan ids from smallest to largest; the order plans are shown in. */
+export const PLAN_IDS = ["trial", "influencer", "studio", "agency"] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
+
+export function isPlanId(value: string): value is PlanId {
+  return (PLAN_IDS as readonly string[]).includes(value);
+}
 
 export type PlanLimits = {
   id: PlanId;
@@ -84,6 +90,18 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     imagesPerMonth: 3,
     members: 3,
     mediaBytes: 8_000_000,
+  },
+  influencer: {
+    id: "influencer",
+    label: "Influencer",
+    priceLabel: "Evaluation tier",
+    brands: 3,
+    accounts: 8,
+    postsPerMonth: 100,
+    aiPerMonth: 75,
+    imagesPerMonth: 8,
+    members: 1,
+    mediaBytes: 20_000_000,
   },
   studio: {
     id: "studio",
@@ -112,7 +130,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
 };
 
 export function planById(id: string): PlanLimits {
-  if (id === "studio" || id === "agency" || id === "trial") return PLANS[id];
+  if (isPlanId(id)) return PLANS[id];
   return PLANS.trial;
 }
 

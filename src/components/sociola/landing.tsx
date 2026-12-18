@@ -48,7 +48,7 @@ const features = [
   },
 ];
 
-const plans = [PLANS.trial, PLANS.studio, PLANS.agency];
+const plans = [PLANS.trial, PLANS.influencer, PLANS.studio, PLANS.agency];
 
 const previews = [
   {
@@ -248,7 +248,7 @@ export function LandingPage() {
           <div className="mx-auto w-full max-w-6xl px-4 py-14 md:px-8">
             <h2 className="font-display text-4xl md:text-5xl">Room to grow</h2>
             <p className="mt-3 max-w-2xl text-muted">Plans set limits inside a workspace. Changing a plan does not charge a card. No payment provider is connected.</p>
-            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {plans.map((plan) => (
                 <li key={plan.id} className={`rounded-2xl border p-5 ${plan.id === "studio" ? "border-ink bg-panel" : "border-line bg-paper"}`}>
                   <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">{plan.priceLabel}</p>
@@ -257,7 +257,7 @@ export function LandingPage() {
                     <li>{plan.brands} brands</li>
                     <li>{plan.accounts} accounts</li>
                     <li>{plan.postsPerMonth} queued posts a month</li>
-                    <li>{plan.members} people</li>
+                    <li>{plan.members === 1 ? "1 person" : `${plan.members} people`}</li>
                   </ul>
                 </li>
               ))}

@@ -544,6 +544,7 @@ export function BillingDesk() {
             <Field label="Plan">
               <select className={controlClass} value={plan} onChange={(event) => setPlan(event.target.value)}>
                 <option value="trial">Trial</option>
+                <option value="influencer">Influencer</option>
                 <option value="studio">Studio</option>
                 <option value="agency">Agency</option>
               </select>

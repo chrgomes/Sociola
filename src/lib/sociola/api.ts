@@ -7,6 +7,7 @@ import { isLocalDev } from "@/lib/local-dev";
 import { assignDecision, platformCan, permissionsFor, supportDecision, suspendDecision } from "../../../scripts/platform-access.mjs";
 import {
   PLANS,
+  isPlanId,
   TIMEZONES,
   can,
   isRole,
@@ -2311,7 +2312,7 @@ export const setPlan = createServerFn({ method: "POST" })
     const sql = await getSql();
     const access = await gate(sql, context.userId, data.orgId, "billing");
     if (access.role !== "owner") fail("Only an owner can change the plan.");
-    if (data.plan !== "trial" && data.plan !== "studio" && data.plan !== "agency") return { ok: false, error: "Unknown plan." };
+    if (!isPlanId(data.plan)) return { ok: false, error: "Unknown plan." };
     await sql`update organizations set plan = ${data.plan} where id = ${access.org.id}`;
     await audit(sql, access.org.id, context.userId, "plan.changed", "organization", access.org.id, `${data.plan}. No card was charged. Billing provider is not connected.`);
     return { ok: true };
@@ -2732,7 +2733,7 @@ export const recordAdjustment = createServerFn({ method: "POST" })
     const orgs = await sql<{ id: string }>`select id from organizations where id = ${data.orgId}`;
     if (!orgs[0]) return { ok: false, error: "That workspace does not exist." };
     if (data.kind === "plan") {
-      if (data.plan !== "trial" && data.plan !== "studio" && data.plan !== "agency") return { ok: false, error: "Unknown plan." };
+      if (!isPlanId(data.plan)) return { ok: false, error: "Unknown plan." };
       await sql`update organizations set plan = ${data.plan} where id = ${data.orgId}`;
     } else if (data.kind !== "credit") {
       return { ok: false, error: "Use a credit note or a plan change. No card is charged." };

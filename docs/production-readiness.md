@@ -69,3 +69,15 @@ Until that record exists, this build is a working desk, not a commercial launch.
 ## Rate limits
 
 Sign-in, code and reset requests are rate limited per client IP. On Vercel the IP is read from `x-vercel-forwarded-for` and `x-real-ip`, which Vercel sets itself. Behind another proxy, set `AUTH_IP_HEADERS` to the header that proxy sets (comma-separated, checked in order). Never list a header that clients can send directly. Without a usable IP header, all visitors share one limit.
+
+## Paid plans
+
+Each paid plan needs a Stripe price id and, for PayPal, a PayPal plan id:
+
+| Plan | Stripe | PayPal |
+|---|---|---|
+| Influencer | `STRIPE_PRICE_INFLUENCER` | `PAYPAL_PLAN_INFLUENCER` |
+| Studio | `STRIPE_PRICE_STUDIO` | `PAYPAL_PLAN_STUDIO` |
+| Agency | `STRIPE_PRICE_AGENCY` | `PAYPAL_PLAN_AGENCY` |
+
+Stripe and PayPal turn on once the Studio and Agency ids are set. Influencer is optional: without its id, checkout for Influencer says which setting is missing.

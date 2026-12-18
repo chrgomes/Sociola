@@ -1103,9 +1103,9 @@ export function BillingScreen() {
       <PageHeader kicker="Plan" title="Billing" lede="Stripe is the subscription. PayPal is a second way to pay and cannot replace an active Stripe subscription. The plan changes only after the provider confirms payment." />
       <Banner>Current plan: {plan.label}. {state.data?.provider ? `${state.data.provider} ${state.data.status || "not confirmed"}.` : "No payment provider is confirmed."} Queued posts {boot.usage.posts}/{plan.postsPerMonth}. AI {boot.usage.ai}/{plan.aiPerMonth}. Images {boot.usage.images}/{plan.imagesPerMonth}.</Banner>
       {notice ? <p className="text-sm text-muted">{notice}</p> : null}
-      {state.data && !state.data.stripeReady ? <p className="text-sm text-muted">Stripe is off until STRIPE_SECRET_KEY, STRIPE_PRICE_STUDIO, and STRIPE_PRICE_AGENCY are set. The webhook path is /api/billing/stripe and needs STRIPE_WEBHOOK_SECRET.</p> : null}
-      {state.data && !state.data.paypalReady ? <p className="text-sm text-muted">PayPal is off until PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_PLAN_STUDIO, and PAYPAL_PLAN_AGENCY are set. The webhook path is /api/billing/paypal and needs PAYPAL_WEBHOOK_ID.</p> : null}
-      <div className="grid gap-3 lg:grid-cols-3">
+      {state.data && !state.data.stripeReady ? <p className="text-sm text-muted">Stripe is off until STRIPE_SECRET_KEY, STRIPE_PRICE_STUDIO, and STRIPE_PRICE_AGENCY are set. STRIPE_PRICE_INFLUENCER turns on the Influencer plan. The webhook path is /api/billing/stripe and needs STRIPE_WEBHOOK_SECRET.</p> : null}
+      {state.data && !state.data.paypalReady ? <p className="text-sm text-muted">PayPal is off until PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_PLAN_STUDIO, and PAYPAL_PLAN_AGENCY are set. PAYPAL_PLAN_INFLUENCER turns on the Influencer plan. The webhook path is /api/billing/paypal and needs PAYPAL_WEBHOOK_ID.</p> : null}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Object.values(PLANS).map((item) => (
           <Card key={item.id} className={item.id === boot.org.plan ? "border-ink" : ""}>
             <h2 className="font-display text-3xl">{item.label}</h2>
@@ -1114,7 +1114,7 @@ export function BillingScreen() {
               <li>{item.brands} brands</li>
               <li>{item.accounts} sandbox accounts</li>
               <li>{item.postsPerMonth} queued posts / month</li>
-              <li>{item.members} people</li>
+              <li>{item.members === 1 ? "1 person" : `${item.members} people`}</li>
               <li>{item.aiPerMonth} AI drafts / month</li>
             </ul>
             {boot.role === "owner" && item.id === "trial" ? (
